@@ -103,6 +103,11 @@
             <input type="text" id="cfg-division" placeholder="例: U30 MALE" value="">
           </div>
         </div>
+
+        <div class="form-group" style="margin-top:8px;">
+          <label for="cfg-timer-duration">演練倒數時間 (秒，WT 公認標準 90 秒)</label>
+          <input type="number" id="cfg-timer-duration" min="10" max="300" value="90">
+        </div>
       </div>
 
       <div class="ctrl-card">
@@ -213,16 +218,18 @@
         <span id="ctrl-session-badge" class="badge-pill">評分中 (未亮分)</span>
       </div>
 
-      <!-- Timer Control Card -->
+      <!-- Timer Control Card (Countdown) -->
       <div class="ctrl-card timer-bar-card">
         <div>
-          <div id="ctrl-timer-val" class="ctrl-timer-display">0:00</div>
-          <div id="ctrl-timer-hint" class="ctrl-timer-sub">WT 公認品勢演練時限：30 秒 ~ 90 秒 (1:30)</div>
+          <div id="ctrl-timer-val" class="ctrl-timer-display">1:30</div>
+          <div id="ctrl-timer-hint" class="ctrl-timer-sub">WT 公認品勢倒數計時（預設 1:30 / 90 秒）</div>
         </div>
         <div class="timer-controls">
-          <button type="button" id="btn-timer-toggle" class="btn btn-gold">▶ 開始計時 (Space)</button>
-          <button type="button" id="btn-timer-reset" class="btn btn-secondary">↺ 歸零 (R)</button>
-          <button type="button" id="btn-sound-chime" class="btn btn-secondary" title="播放亮分音效">🔔 亮分音</button>
+          <button type="button" id="btn-timer-plus10" class="btn btn-secondary btn-sm">+10 秒</button>
+          <button type="button" id="btn-timer-toggle" class="btn btn-gold">▶ 開始倒數 (Space)</button>
+          <button type="button" id="btn-timer-minus10" class="btn btn-secondary btn-sm">-10 秒</button>
+          <button type="button" id="btn-timer-reset" class="btn btn-secondary btn-sm">↺ 重置 (R)</button>
+          <button type="button" id="btn-sound-chime" class="btn btn-secondary btn-sm" title="播放亮分音效">🔔 亮分音</button>
         </div>
       </div>
 
@@ -354,6 +361,11 @@
         <div class="ctrl-card-title">系統操作紀錄</div>
         <div id="ctrl-log" class="event-log"></div>
       </div>
+
+      <!-- One-Click Full Reset (Matches Kyorugi Console) -->
+      <button type="button" id="btn-reset-all" class="btn btn-danger btn-full" style="padding:11px;font-size:0.9rem;">
+        🗑️ 一鍵清除整場比賽 (Reset All)
+      </button>
     </aside>
   </div>
 
@@ -401,7 +413,7 @@
       <!-- Live Performance / Judge Submission Lamps Stage -->
       <div id="sb-live-stage" class="sb-live-stage">
         <div id="sb-live-status" class="sb-live-status-text">PERFORMANCE &amp; SCORING IN PROGRESS</div>
-        <div id="sb-big-timer" class="sb-big-timer">0:00</div>
+        <div id="sb-big-timer" class="sb-big-timer">1:30</div>
         <div id="sb-judge-lamps" class="sb-judge-lamps">
           <!-- J1..J5/J7 lamps -->
         </div>

@@ -19,10 +19,11 @@ let pmState = {
   poomsae2Name: "金剛 (Keumgang)", // "" means NONE (single poomsae)
   poomsaeName: "高麗 (Koryo)",
 
-  // Timer (counts up from 0:00, standard WT limit 30s - 90s)
+  // Countdown Timer (WT Recognized Poomsae default 90s = 1:30 down to 0:00)
+  timerDuration: 90,
+  timerRemaining: 90,
   timerRunning: false,
-  timerElapsed: 0, // seconds
-  timerStartTimestamp: null,
+  timerEndTime: null,
 
   // Operator special deduction (e.g. -0.3 overtime / boundary, -0.6 restart)
   deduction: 0,
@@ -221,17 +222,18 @@ function compareWtRecords(a, b) {
 }
 
 function formatTimer(seconds) {
-  const s = Math.max(0, Math.floor(seconds));
+  const s = Math.max(0, Math.ceil(seconds));
   const m = Math.floor(s / 60);
   const rem = s % 60;
   return `${m}:${rem < 10 ? "0" : ""}${rem}`;
 }
 
-function getLiveElapsedSeconds(st) {
-  if (st.timerRunning && st.timerStartTimestamp) {
-    return st.timerElapsed + (Date.now() - st.timerStartTimestamp) / 1000;
+function getLiveRemainingSeconds(st) {
+  if (st.timerRunning && st.timerEndTime) {
+    return Math.max(0, (st.timerEndTime - Date.now()) / 1000);
   }
-  return st.timerElapsed || 0;
+  if (typeof st.timerRemaining === "number") return Math.max(0, st.timerRemaining);
+  return st.timerDuration || 90;
 }
 
 // ==========================================================================
@@ -302,7 +304,9 @@ function initControl() {
       const parsed = JSON.parse(saved);
       pmState = Object.assign({}, pmState, parsed);
       pmState.timerRunning = false;
-      pmState.timerStartTimestamp = null;
+      pmState.timerEndTime = null;
+      if (typeof pmState.timerDuration !== "number" || pmState.timerDuration <= 0) pmState.timerDuration = 90;
+      if (typeof pmState.timerRemaining !== "number") pmState.timerRemaining = pmState.timerDuration;
       if (pmState.division === "個人公認品勢組") pmState.division = "";
       if (!pmState.poomsae1Name) pmState.poomsae1Name = pmState.poomsaeName || "高麗 (Koryo)";
       if (typeof pmState.poomsae2Name !== "string") pmState.poomsae2Name = "金剛 (Keumgang)";
@@ -315,7 +319,7 @@ function initControl() {
   initPoomsaeQR();
   renderControlDOM();
   broadcastPoomsaeState();
-  logControlEvent("品勢計分主控台已啟動，支援第1/第2品勢預選與 WT 公認品勢規則。", "highlight");
+  logControlEvent("品勢計分主控台已啟動，支援第1/第2品勢預選與倒數計時。", "highlight");
 
   // Push initial session to server so mobile judges stay aligned
   fetch("/api/poomsae/state", {
@@ -327,22 +331,29 @@ function initControl() {
   // Poll mobile judge submissions every 400ms
   ctrlPollInterval = setInterval(pollJudgeSubmissions, 400);
 
-  // Local timer tick for display
+  // Local countdown timer tick
   ctrlTimerInterval = setInterval(() => {
     if (!pmState.timerRunning) return;
-    const elapsed = getLiveElapsedSeconds(pmState);
+    const rem = getLiveRemainingSeconds(pmState);
     const el = document.getElementById("ctrl-timer-val");
     if (el) {
-      el.textContent = formatTimer(elapsed);
-      el.style.color = elapsed > 90 ? "#ef4444" : (elapsed >= 30 ? "#34d399" : "#fbbf24");
+      el.textContent = formatTimer(rem);
+      el.style.color = rem <= 10 ? "#ef4444" : "#fbbf24";
     }
-    if (elapsed >= 90 && !overtimeAlerted) {
-      overtimeAlerted = true;
-      playOvertimeAlert();
-      broadcastPoomsaeSound("overtime");
-      logControlEvent("⚠️ 演練時間已達 1:30 (90秒) 上限！", "highlight");
+    if (rem <= 0) {
+      pmState.timerRunning = false;
+      pmState.timerRemaining = 0;
+      pmState.timerEndTime = null;
+      if (!overtimeAlerted) {
+        overtimeAlerted = true;
+        playOvertimeAlert();
+        broadcastPoomsaeSound("overtime");
+        logControlEvent("⏰ 演練倒數時間結束 (0:00)！", "highlight");
+      }
+      renderControlDOM();
+      broadcastPoomsaeState();
     }
-  }, 200);
+  }, 150);
 }
 
 function syncActivePoomsaeName() {
@@ -388,6 +399,8 @@ function syncFormFromState() {
   document.getElementById("cfg-judge-count").value = String(pmState.judgeCount || 5);
   document.getElementById("cfg-match-id").value = pmState.matchId || "";
   document.getElementById("cfg-division").value = pmState.division || "";
+  const durInput = document.getElementById("cfg-timer-duration");
+  if (durInput) durInput.value = String(pmState.timerDuration || 90);
   document.getElementById("cfg-athlete-name").value = pmState.athleteName || "";
   document.getElementById("cfg-athlete-team").value = pmState.athleteTeam || "";
 
@@ -449,6 +462,17 @@ function bindControlEvents() {
   // Timer controls
   document.getElementById("btn-timer-toggle").onclick = togglePmTimer;
   document.getElementById("btn-timer-reset").onclick = resetPmTimer;
+  document.getElementById("btn-timer-plus10").onclick = () => adjustPmTimer(10);
+  document.getElementById("btn-timer-minus10").onclick = () => adjustPmTimer(-10);
+  document.getElementById("cfg-timer-duration").onchange = () => {
+    const v = parseInt(document.getElementById("cfg-timer-duration").value, 10);
+    pmState.timerDuration = isNaN(v) ? 90 : Math.max(10, Math.min(300, v));
+    if (!pmState.timerRunning) {
+      pmState.timerRemaining = pmState.timerDuration;
+    }
+    renderControlDOM();
+    broadcastPoomsaeState();
+  };
   document.getElementById("btn-sound-chime").onclick = () => {
     initPmAudio();
     playRevealChime();
@@ -476,6 +500,8 @@ function bindControlEvents() {
   // Helpers
   document.getElementById("btn-simulate-judges").onclick = simulateJudgeScores;
   document.getElementById("btn-next-athlete").onclick = prepareNextAthlete;
+  const resetAllBtn = document.getElementById("btn-reset-all");
+  if (resetAllBtn) resetAllBtn.onclick = resetPoomsaeAll;
   document.getElementById("btn-clear-ranking").onclick = () => {
     if (confirm("確定要清空所有排名榜成績紀錄嗎？")) {
       pmState.rankings = [];
@@ -517,6 +543,16 @@ function bindControlEvents() {
 function applyAthleteSettings(showLog = true) {
   pmState.matchId = document.getElementById("cfg-match-id").value.trim();
   pmState.division = document.getElementById("cfg-division").value.trim();
+  const durEl = document.getElementById("cfg-timer-duration");
+  if (durEl) {
+    const v = parseInt(durEl.value, 10);
+    if (!isNaN(v) && v >= 10 && v <= 300) {
+      pmState.timerDuration = v;
+      if (!pmState.timerRunning && pmState.timerRemaining === 0) {
+        pmState.timerRemaining = v;
+      }
+    }
+  }
   pmState.athleteName = document.getElementById("cfg-athlete-name").value.trim();
   pmState.athleteTeam = document.getElementById("cfg-athlete-team").value.trim();
   pmState.poomsae1Name = readPoomsaeDropdown("cfg-poomsae1-select", "cfg-poomsae1-custom", false);
@@ -552,25 +588,82 @@ function switchActivePoomsae(index, alsoUnlockJudges = false) {
 function togglePmTimer() {
   initPmAudio();
   if (pmState.timerRunning) {
-    pmState.timerElapsed = getLiveElapsedSeconds(pmState);
+    pmState.timerRemaining = getLiveRemainingSeconds(pmState);
     pmState.timerRunning = false;
-    pmState.timerStartTimestamp = null;
-    logControlEvent(`演練計時暫停 (${formatTimer(pmState.timerElapsed)})`);
+    pmState.timerEndTime = null;
+    logControlEvent(`演練倒數暫停 (${formatTimer(pmState.timerRemaining)})`);
   } else {
+    if ((pmState.timerRemaining || 0) <= 0) {
+      pmState.timerRemaining = pmState.timerDuration || 90;
+    }
+    overtimeAlerted = false;
     pmState.timerRunning = true;
-    pmState.timerStartTimestamp = Date.now();
+    pmState.timerEndTime = Date.now() + pmState.timerRemaining * 1000;
     pmState.showOverlay = "none";
-    logControlEvent("演練計時開始");
+    logControlEvent(`演練倒數開始 (${formatTimer(pmState.timerRemaining)})`);
   }
+  renderControlDOM();
+  broadcastPoomsaeState();
+}
+
+function adjustPmTimer(deltaSec) {
+  const current = getLiveRemainingSeconds(pmState);
+  const next = Math.max(0, Math.min(600, Math.round(current + deltaSec)));
+  pmState.timerRemaining = next;
+  if (pmState.timerRunning) {
+    pmState.timerEndTime = Date.now() + next * 1000;
+  }
+  if (next > 0) overtimeAlerted = false;
+  logControlEvent(`手動調整演練時間 ${deltaSec > 0 ? "+" : ""}${deltaSec} 秒 ➔ ${formatTimer(next)}`);
   renderControlDOM();
   broadcastPoomsaeState();
 }
 
 function resetPmTimer() {
   pmState.timerRunning = false;
-  pmState.timerElapsed = 0;
-  pmState.timerStartTimestamp = null;
+  pmState.timerRemaining = pmState.timerDuration || 90;
+  pmState.timerEndTime = null;
   overtimeAlerted = false;
+  renderControlDOM();
+  broadcastPoomsaeState();
+}
+
+function resetPoomsaeAll() {
+  if (!confirm("確定要一鍵清除整場品勢比賽嗎？\n這將清空所有裁判分數、選手資料、排名榜、PK 紀錄並重置倒數計時與手機裁判端！")) {
+    return;
+  }
+  pmState.sessionId = Date.now().toString();
+  pmState.corner = "blue";
+  pmState.athleteName = "";
+  pmState.athleteTeam = "";
+  pmState.poomsaeIndex = 1;
+  syncActivePoomsaeName();
+  pmState.timerRunning = false;
+  pmState.timerRemaining = pmState.timerDuration || 90;
+  pmState.timerEndTime = null;
+  overtimeAlerted = false;
+  pmState.deduction = 0;
+  pmState.judges = {};
+  pmState.scoreRevealed = false;
+  pmState.showOverlay = "none";
+  pmState.currentPoomsaeScores = { 1: null, 2: null };
+  pmState.rankings = [];
+  pmState.pk = {
+    blue: { name: "", team: "", p1: null, p2: null },
+    red: { name: "", team: "", p1: null, p2: null }
+  };
+  lastSubmittedCounts = {};
+
+  fetch("/api/poomsae/reset-judges", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ sessionId: pmState.sessionId })
+  }).catch(() => {});
+
+  const logBox = document.getElementById("ctrl-log");
+  if (logBox) logBox.innerHTML = "";
+  syncFormFromState();
+  logControlEvent("🗑️ 已一鍵清除整場比賽資料與裁判分數，系統已完全重置！", "highlight");
   renderControlDOM();
   broadcastPoomsaeState();
 }
@@ -627,9 +720,9 @@ function revealCurrentScore() {
     return;
   }
   if (pmState.timerRunning) {
-    pmState.timerElapsed = getLiveElapsedSeconds(pmState);
+    pmState.timerRemaining = getLiveRemainingSeconds(pmState);
     pmState.timerRunning = false;
-    pmState.timerStartTimestamp = null;
+    pmState.timerEndTime = null;
   }
   pmState.scoreRevealed = true;
   pmState.showOverlay = "none";
@@ -817,13 +910,13 @@ function renderControlDOM() {
     sessionBadge.textContent = "⏳ 演練 / 評分中 (保密)";
   }
 
-  // Timer
-  const elapsed = getLiveElapsedSeconds(pmState);
+  // Countdown Timer
+  const rem = getLiveRemainingSeconds(pmState);
   const tEl = document.getElementById("ctrl-timer-val");
-  tEl.textContent = formatTimer(elapsed);
-  tEl.style.color = elapsed > 90 ? "#ef4444" : (elapsed >= 30 ? "#34d399" : "#fbbf24");
+  tEl.textContent = formatTimer(rem);
+  tEl.style.color = rem <= 10 ? "#ef4444" : "#fbbf24";
   const toggleBtn = document.getElementById("btn-timer-toggle");
-  toggleBtn.textContent = pmState.timerRunning ? "⏸ 暫停計時 (Space)" : "▶ 開始計時 (Space)";
+  toggleBtn.textContent = pmState.timerRunning ? "⏸ 暫停倒數 (Space)" : "▶ 開始倒數 (Space)";
 
   // Poomsae 1 / 2 active switch buttons
   const sw1 = document.getElementById("btn-switch-p1");
@@ -1074,14 +1167,14 @@ function initScoreboard() {
       .catch(() => {});
   }, 800);
 
-  // Smooth local timer loop
+  // Smooth local countdown timer loop
   setInterval(() => {
     if (!pmState.timerRunning) return;
     const el = document.getElementById("sb-big-timer");
     if (!el) return;
-    const elapsed = getLiveElapsedSeconds(pmState);
-    el.textContent = formatTimer(elapsed);
-    el.classList.toggle("overtime", elapsed > 90);
+    const rem = getLiveRemainingSeconds(pmState);
+    el.textContent = formatTimer(rem);
+    el.classList.toggle("overtime", rem <= 10);
   }, 150);
 }
 
@@ -1188,10 +1281,10 @@ function renderScoreboardDOM() {
     liveStage.style.display = "flex";
     revealStage.style.display = "none";
 
-    const elapsed = getLiveElapsedSeconds(pmState);
+    const rem = getLiveRemainingSeconds(pmState);
     const bigTimer = document.getElementById("sb-big-timer");
-    bigTimer.textContent = formatTimer(elapsed);
-    bigTimer.classList.toggle("overtime", elapsed > 90);
+    bigTimer.textContent = formatTimer(rem);
+    bigTimer.classList.toggle("overtime", rem <= 10);
 
     const statusEl = document.getElementById("sb-live-status");
     if (pmState.timerRunning) {
