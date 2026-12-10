@@ -23,15 +23,9 @@ let pmState = {
   timerRunning: false,
   timerElapsed: 0, // seconds
   timerStartTimestamp: null,
-  overtimeRedLight: false,
 
-  // Red Light Violation System & Operator special deduction
+  // Operator special deduction (e.g. -0.3 overtime / boundary, -0.6 restart)
   deduction: 0,
-  redLights: [], // [{ id, type, label, deduction, dots, timestamp }]
-  disqualified: false,
-  dsqReason: "",
-  showJudgeRedLight: true,
-  lastRedAlertTimestamp: 0,
 
   // Judge submissions map: { "1": { judge, accuracy, presentation, presSpeed, presRhythm, presEnergy, total, minorCount, majorCount, submitted, status }, ... }
   judges: {},
@@ -311,8 +305,6 @@ function initControl() {
       pmState.timerStartTimestamp = null;
       if (!pmState.poomsae1Name) pmState.poomsae1Name = pmState.poomsaeName || "高麗 (Koryo)";
       if (typeof pmState.poomsae2Name !== "string") pmState.poomsae2Name = "金剛 (Keumgang)";
-      if (!Array.isArray(pmState.redLights)) pmState.redLights = [];
-      if (typeof pmState.showJudgeRedLight !== "boolean") pmState.showJudgeRedLight = true;
       syncActivePoomsaeName();
     }
   } catch (e) {}
@@ -322,7 +314,7 @@ function initControl() {
   initPoomsaeQR();
   renderControlDOM();
   broadcastPoomsaeState();
-  logControlEvent("品勢計分主控台已啟動，支援第1/第2品勢預選與紅燈警示系統。", "highlight");
+  logControlEvent("品勢計分主控台已啟動，支援第1/第2品勢預選與 WT 公認品勢規則。", "highlight");
 
   // Push initial session to server so mobile judges stay aligned
   fetch("/api/poomsae/state", {
@@ -345,13 +337,9 @@ function initControl() {
     }
     if (elapsed >= 90 && !overtimeAlerted) {
       overtimeAlerted = true;
-      pmState.overtimeRedLight = true;
-      pmState.lastRedAlertTimestamp = Date.now();
       playOvertimeAlert();
       broadcastPoomsaeSound("overtime");
-      logControlEvent("🚨 演練時間已達 1:30 (90秒) 上限！大螢幕已亮起逾時紅燈！", "highlight");
-      renderControlDOM();
-      broadcastPoomsaeState();
+      logControlEvent("⚠️ 演練時間已達 1:30 (90秒) 上限！", "highlight");
     }
   }, 200);
 }
@@ -407,9 +395,6 @@ function syncFormFromState() {
 
   document.getElementById("btn-corner-blue").classList.toggle("active", pmState.corner !== "red");
   document.getElementById("btn-corner-red").classList.toggle("active", pmState.corner === "red");
-
-  const judgeRlCb = document.getElementById("cfg-show-judge-redlight");
-  if (judgeRlCb) judgeRlCb.checked = Boolean(pmState.showJudgeRedLight);
 }
 
 function bindControlEvents() {
@@ -469,16 +454,13 @@ function bindControlEvents() {
     broadcastPoomsaeSound("reveal");
   };
 
-  // Red Light Violation & Deduction controls (WT Official Rules)
-  document.getElementById("btn-rl-boundary").onclick = () => addRedLightViolation("boundary", "越界出界", 0.3, 1);
-  document.getElementById("btn-rl-overtime").onclick = () => addRedLightViolation("overtime", "演練超時", 0.3, 1);
-  document.getElementById("btn-rl-restart").onclick = handleRestartViolation;
-  document.getElementById("btn-rl-dsq").onclick = toggleDisqualified;
-  document.getElementById("btn-deduct-clear").onclick = clearRedLightsAndDeduction;
-
-  document.getElementById("cfg-show-judge-redlight").onchange = (e) => {
-    pmState.showJudgeRedLight = e.target.checked;
-    logControlEvent(`大螢幕顯示裁判 -0.3 紅點：${pmState.showJudgeRedLight ? "開啟" : "關閉"}`);
+  // Deductions
+  document.getElementById("btn-deduct-03").onclick = () => adjustDeduction(0.3);
+  document.getElementById("btn-deduct-06").onclick = () => adjustDeduction(0.6);
+  document.getElementById("btn-deduct-minus03").onclick = () => adjustDeduction(-0.3);
+  document.getElementById("btn-deduct-clear").onclick = () => {
+    pmState.deduction = 0;
+    logControlEvent("已清除主審特殊扣分");
     renderControlDOM();
     broadcastPoomsaeState();
   };
@@ -587,115 +569,15 @@ function resetPmTimer() {
   pmState.timerRunning = false;
   pmState.timerElapsed = 0;
   pmState.timerStartTimestamp = null;
-  pmState.overtimeRedLight = false;
   overtimeAlerted = false;
   renderControlDOM();
   broadcastPoomsaeState();
 }
 
-function recalcDeductionFromRedLights() {
-  const sum = (pmState.redLights || []).reduce((acc, item) => acc + (Number(item.deduction) || 0), 0);
-  pmState.deduction = Math.round(sum * 10) / 10;
-}
-
-function renderRedDotsHtml(count, cls = "sb-reddot") {
-  const n = Math.max(0, Math.min(20, Number(count) || 0));
-  if (n === 0) return "";
-  return Array.from({ length: n }, () => `<span class="${cls}"></span>`).join("");
-}
-
-function addRedLightViolation(type, label, deduction = 0.3, dots = 1) {
-  initPmAudio();
-  if (!Array.isArray(pmState.redLights)) pmState.redLights = [];
-  pmState.redLights.push({
-    id: `${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-    type,
-    label,
-    deduction,
-    dots: dots || Math.max(1, Math.round(deduction / 0.3)),
-    timestamp: Date.now()
-  });
-  recalcDeductionFromRedLights();
-  pmState.lastRedAlertTimestamp = Date.now();
-  playToneNote(260, "sawtooth", 0.14, 0, 0.18);
-  logControlEvent(`🔴 主審總分扣分：【${label}】(-${deduction.toFixed(1)}，${dots} 顆紅燈)，累計扣分 -${pmState.deduction.toFixed(2)}`, "highlight");
-  renderControlDOM();
-  broadcastPoomsaeState();
-}
-
-function handleRestartViolation() {
-  const existingRestarts = (pmState.redLights || []).filter(item => item.type === "restart").length;
-  if (existingRestarts >= 1) {
-    if (confirm("⚠️ 該選手已「打錯重新開始」過 1 次（已扣 0.6 分）！\n依 WT 規則，重新開始後再次忘記動作將直接判「失格 (DSQ)」。\n\n確定判定該選手本套品勢失格 (DSQ) 嗎？")) {
-      initPmAudio();
-      pmState.disqualified = true;
-      pmState.dsqReason = "兩次重新開始 (DSQ 失格)";
-      pmState.lastRedAlertTimestamp = Date.now();
-      playOvertimeAlert();
-      logControlEvent("⛔ 選手重新開始後再次忘記動作，依規判定失格 (DSQ)！", "highlight");
-      renderControlDOM();
-      broadcastPoomsaeState();
-    }
-    return;
-  }
-  addRedLightViolation("restart", "打錯品勢重新開始", 0.6, 2);
-}
-
-function toggleDisqualified() {
-  initPmAudio();
-  pmState.disqualified = !pmState.disqualified;
-  pmState.dsqReason = pmState.disqualified ? "主審判定失格 (DSQ)" : "";
-  if (pmState.disqualified) {
-    pmState.lastRedAlertTimestamp = Date.now();
-    playOvertimeAlert();
-    logControlEvent("⛔ 主審判定失格 (DSQ)！本套品勢成績以 0.00 (DSQ) 計。", "highlight");
-  } else {
-    logControlEvent("已解除失格 (DSQ) 狀態");
-  }
-  renderControlDOM();
-  broadcastPoomsaeState();
-}
-
-function removeRedLightViolation(id) {
-  pmState.redLights = (pmState.redLights || []).filter(item => item.id !== id);
-  recalcDeductionFromRedLights();
-  logControlEvent(`已撤銷一項主審紅燈扣分，目前累計扣分 -${pmState.deduction.toFixed(2)}`);
-  renderControlDOM();
-  broadcastPoomsaeState();
-}
-
-function clearRedLightsAndDeduction() {
-  pmState.redLights = [];
-  pmState.disqualified = false;
-  pmState.dsqReason = "";
-  pmState.overtimeRedLight = false;
-  pmState.deduction = 0;
-  logControlEvent("↺ 已清除主審所有紅燈扣分與失格狀態");
-  renderControlDOM();
-  broadcastPoomsaeState();
-}
-
-function triggerManualJudgeRedLight(judgeNum) {
-  initPmAudio();
-  const key = String(judgeNum);
-  const existing = pmState.judges[key] || {
-    judge: judgeNum,
-    sessionId: pmState.sessionId,
-    accuracy: 4.0,
-    presentation: 4.5,
-    minorCount: 0,
-    majorCount: 0,
-    submitted: false,
-    status: "scoring"
-  };
-  existing.accuracy = Math.round(Math.max(0, (Number(existing.accuracy) || 0) - 0.3) * 10) / 10;
-  existing.majorCount = (existing.majorCount || 0) + 1;
-  existing.lastMajorTimestamp = Date.now();
-  existing.total = Math.round((existing.accuracy + existing.presentation) * 10) / 10;
-  if (!existing.submitted) existing.status = "scoring";
-  pmState.judges[key] = existing;
-  pmState.lastRedAlertTimestamp = Date.now();
-  logControlEvent(`🔴 裁判 J${judgeNum} 重大錯誤亮紅點 (-0.3，目前 ${existing.majorCount} 顆紅點)`, "highlight");
+function adjustDeduction(delta) {
+  const next = Math.round((pmState.deduction + delta) * 10) / 10;
+  pmState.deduction = Math.max(0, next);
+  logControlEvent(`主審特殊扣分調整為 -${pmState.deduction.toFixed(2)}`);
   renderControlDOM();
   broadcastPoomsaeState();
 }
@@ -704,10 +586,6 @@ function unlockJudgesForNewRoutine() {
   pmState.sessionId = Date.now().toString();
   pmState.judges = {};
   pmState.deduction = 0;
-  pmState.redLights = [];
-  pmState.disqualified = false;
-  pmState.dsqReason = "";
-  pmState.overtimeRedLight = false;
   pmState.scoreRevealed = false;
   pmState.showOverlay = "none";
   resetPmTimer();
@@ -719,7 +597,7 @@ function unlockJudgesForNewRoutine() {
     body: JSON.stringify({ sessionId: pmState.sessionId })
   }).catch(() => {});
 
-  logControlEvent("🔄 已開放評分並重置所有手機裁判端與紅燈，準備開始演練！", "highlight");
+  logControlEvent("🔄 已開放評分並重置所有手機裁判端，準備開始下一套品勢！", "highlight");
   renderControlDOM();
   broadcastPoomsaeState();
 }
@@ -743,7 +621,7 @@ function prepareNextAthlete() {
 function revealCurrentScore() {
   initPmAudio();
   const calc = calculatePoomsaeResult(pmState.judges, pmState.judgeCount, pmState.deduction);
-  if (calc.submittedCount === 0 && !pmState.disqualified) {
+  if (calc.submittedCount === 0) {
     alert("目前尚無任何裁判送出分數！\n您可以等手機裁判送出，或點擊「🎲 模擬裁判給分」測試。");
     return;
   }
@@ -755,25 +633,18 @@ function revealCurrentScore() {
   pmState.scoreRevealed = true;
   pmState.showOverlay = "none";
 
-  const effectiveFinal = pmState.disqualified ? 0 : calc.finalScore;
-
   // Also cache into current athlete's running poomsae slot
   pmState.currentPoomsaeScores[pmState.poomsaeIndex] = {
-    final: effectiveFinal,
-    acc: pmState.disqualified ? 0 : calc.avgAccuracy,
-    pres: pmState.disqualified ? 0 : calc.avgPresentation,
-    allTotal: pmState.disqualified ? 0 : calc.allJudgesTotal,
-    dsq: Boolean(pmState.disqualified),
+    final: calc.finalScore,
+    acc: calc.avgAccuracy,
+    pres: calc.avgPresentation,
+    allTotal: calc.allJudgesTotal,
     poomsaeName: pmState.poomsaeName
   };
 
   playRevealChime();
   broadcastPoomsaeSound("reveal");
-  if (pmState.disqualified) {
-    logControlEvent(`⛔ 公布結果：DSQ 失格（0.00 分）`, "highlight");
-  } else {
-    logControlEvent(`✨ 公布成績！總分 ${calc.finalScore.toFixed(2)}（準確 ${calc.avgAccuracy.toFixed(2)} + 表現 ${calc.avgPresentation.toFixed(2)}${pmState.deduction > 0 ? ` - 扣分 ${pmState.deduction.toFixed(2)}` : ""}）`, "success");
-  }
+  logControlEvent(`✨ 公布成績！總分 ${calc.finalScore.toFixed(2)}（準確 ${calc.avgAccuracy.toFixed(2)} + 表現 ${calc.avgPresentation.toFixed(2)}${pmState.deduction > 0 ? ` - 扣分 ${pmState.deduction.toFixed(2)}` : ""}）`, "success");
 
   renderControlDOM();
   broadcastPoomsaeState();
@@ -782,17 +653,16 @@ function revealCurrentScore() {
 function recordCurrentScore() {
   applyAthleteSettings(false);
   const calc = calculatePoomsaeResult(pmState.judges, pmState.judgeCount, pmState.deduction);
-  if (calc.submittedCount === 0 && !pmState.disqualified) {
+  if (calc.submittedCount === 0) {
     alert("目前尚無任何裁判送出分數，無法登錄成績！");
     return;
   }
 
   const slotData = {
-    final: pmState.disqualified ? 0 : calc.finalScore,
-    acc: pmState.disqualified ? 0 : calc.avgAccuracy,
-    pres: pmState.disqualified ? 0 : calc.avgPresentation,
-    allTotal: pmState.disqualified ? 0 : calc.allJudgesTotal,
-    dsq: Boolean(pmState.disqualified),
+    final: calc.finalScore,
+    acc: calc.avgAccuracy,
+    pres: calc.avgPresentation,
+    allTotal: calc.allJudgesTotal,
     poomsaeName: pmState.poomsaeName
   };
   pmState.currentPoomsaeScores[pmState.poomsaeIndex] = slotData;
@@ -856,23 +726,19 @@ function simulateJudgeScores() {
   for (let i = 1; i <= pmState.judgeCount; i++) {
     const acc = Math.max(0, Math.min(4.0, Math.round((baseAcc + (Math.random() - 0.5) * 0.4) * 10) / 10));
     const pres = Math.max(0, Math.min(6.0, Math.round((basePres + (Math.random() - 0.5) * 0.6) * 10) / 10));
-    const majorCount = acc <= 3.6 ? 1 : 0;
     pmState.judges[String(i)] = {
       judge: i,
       sessionId: pmState.sessionId,
       accuracy: acc,
       presentation: pres,
       total: Math.round((acc + pres) * 10) / 10,
-      minorCount: Math.max(0, Math.round((4.0 - acc - majorCount * 0.3) * 10)),
-      majorCount,
-      lastMajorTimestamp: majorCount > 0 ? Date.now() : 0,
       submitted: true,
       status: "submitted",
       manual: true
     };
   }
   playJudgeSubmitTick();
-  logControlEvent(`🎲 已自動模擬 ${pmState.judgeCount} 位裁判給分（含大失誤紅燈標記），請按「公布成績並亮分」查看效果！`, "highlight");
+  logControlEvent(`🎲 已自動模擬 ${pmState.judgeCount} 位裁判給分，請按「公布成績並亮分」查看效果！`, "highlight");
   renderControlDOM();
   broadcastPoomsaeState();
 }
@@ -919,11 +785,7 @@ function pollJudgeSubmissions() {
         const incoming = data.judges[jKey];
         const prev = pmState.judges[jKey];
         // Don't overwrite a manual entry unless a real mobile device updated more recently
-        if (!prev || prev.lastSeen !== incoming.lastSeen || prev.submitted !== incoming.submitted || prev.accuracy !== incoming.accuracy || prev.presentation !== incoming.presentation || prev.majorCount !== incoming.majorCount) {
-          if ((incoming.majorCount || 0) > ((prev && prev.majorCount) || 0)) {
-            pmState.lastRedAlertTimestamp = Date.now();
-            logControlEvent(`🔴 裁判 J${incoming.judge} 亮起大失誤紅燈 (-0.3，目前大誤 ×${incoming.majorCount})`, "highlight");
-          }
+        if (!prev || prev.lastSeen !== incoming.lastSeen || prev.submitted !== incoming.submitted || prev.accuracy !== incoming.accuracy || prev.presentation !== incoming.presentation) {
           if (incoming.submitted && (!prev || !prev.submitted)) {
             playJudgeSubmitTick();
             logControlEvent(`📱 裁判 J${incoming.judge} 已送出分數（準確 ${incoming.accuracy.toFixed(1)} / 表現 ${incoming.presentation.toFixed(1)}）`);
@@ -984,33 +846,8 @@ function renderControlDOM() {
       : "⏭ 未設定第 2 品勢";
   }
 
-  // Deduction & Red Light controls
-  document.getElementById("ctrl-deduction-val").textContent = pmState.disqualified ? "DSQ" : `-${pmState.deduction.toFixed(2)}`;
-  const dsqBtn = document.getElementById("btn-rl-dsq");
-  if (dsqBtn) {
-    dsqBtn.classList.toggle("active", Boolean(pmState.disqualified));
-    dsqBtn.textContent = pmState.disqualified ? "⛔ 解除失格 (DSQ中)" : "⛔ 判定失格 (DSQ)";
-  }
-
-  const rlList = document.getElementById("ctrl-redlights-list");
-  if (rlList) {
-    const items = pmState.redLights || [];
-    let rlHtml = "";
-    if (pmState.disqualified) {
-      rlHtml += `<span class="ctrl-rl-chip" style="background:#dc2626;color:#fff;border-color:#fff;">⛔ ${escapeHtml(pmState.dsqReason || "DSQ 失格")}</span>`;
-    }
-    if (pmState.overtimeRedLight) {
-      rlHtml += `<span class="ctrl-rl-chip"><span class="led-red-dot"></span> 已超過 90 秒（可點「演練超時 -0.3」）</span>`;
-    }
-    rlHtml += items.map(item => `
-      <span class="ctrl-rl-chip">
-        ${renderRedDotsHtml(item.dots || Math.max(1, Math.round(item.deduction / 0.3)), "led-red-dot")}
-        ${escapeHtml(item.label)} -${Number(item.deduction).toFixed(1)}
-        <button type="button" title="撤銷此項紅燈扣分" onclick="removeRedLightViolation('${item.id}')">✕</button>
-      </span>
-    `).join("");
-    rlList.innerHTML = rlHtml;
-  }
+  // Deduction
+  document.getElementById("ctrl-deduction-val").textContent = `-${pmState.deduction.toFixed(2)}`;
 
   // Submitted count
   document.getElementById("ctrl-submitted-count").textContent = `${calc.submittedCount}/${pmState.judgeCount}`;
@@ -1025,19 +862,18 @@ function renderControlDOM() {
     const accVal = j ? Number(j.accuracy) : 4.0;
     const presVal = j ? Number(j.presentation) : 4.5;
     const totVal = Math.round((accVal + presVal) * 10) / 10;
-    const majorCnt = (j && j.majorCount) || 0;
 
     const accDrop = calc.dropApplied && (calc.accHighJudge === i ? "HIGH" : (calc.accLowJudge === i ? "LOW" : ""));
     const presDrop = calc.dropApplied && (calc.presHighJudge === i ? "HIGH" : (calc.presLowJudge === i ? "LOW" : ""));
 
     const statusText = isSub ? "已送出" : (isScoring ? "扣分中" : (j ? "已連線" : "待機"));
-    const cardCls = `${isSub ? "submitted" : (isScoring ? "scoring" : "")} ${majorCnt > 0 ? "has-redlight" : ""}`;
+    const cardCls = isSub ? "submitted" : (isScoring ? "scoring" : "");
 
     gridHtml += `
       <div class="judge-card ${cardCls}">
         <div class="judge-card-head">
           <span class="judge-card-name">裁判 J${i}</span>
-          ${majorCnt > 0 ? `<span class="ctrl-judge-reddots" title="重大錯誤 -0.3 × ${majorCnt}">${renderRedDotsHtml(majorCnt, "led-red-dot")}</span>` : `<span class="judge-status-pill">${statusText}</span>`}
+          <span class="judge-status-pill">${statusText}</span>
         </div>
         <div class="judge-score-rows">
           <div class="judge-score-line">
@@ -1061,7 +897,6 @@ function renderControlDOM() {
           <input type="number" step="0.1" min="0" max="4" value="${accVal.toFixed(1)}" title="手動輸入準確度 (0~4.0)" onchange="updateManualJudge(${i}, 'accuracy', this.value)">
           <input type="number" step="0.1" min="0" max="6" value="${presVal.toFixed(1)}" title="手動輸入表現力 (0~6.0)" onchange="updateManualJudge(${i}, 'presentation', this.value)">
         </div>
-        <button type="button" class="btn-judge-rl-test" onclick="triggerManualJudgeRedLight(${i})">🔴 重大錯誤 (-0.3)</button>
       </div>
     `;
   }
@@ -1069,13 +904,8 @@ function renderControlDOM() {
 
   // Score preview
   const prevTotalEl = document.getElementById("preview-total");
-  if (pmState.disqualified) {
-    prevTotalEl.textContent = "DSQ";
-    prevTotalEl.style.color = "#ef4444";
-  } else {
-    prevTotalEl.textContent = calc.submittedCount > 0 ? calc.finalScore.toFixed(2) : "0.00";
-    prevTotalEl.style.color = "#fbbf24";
-  }
+  prevTotalEl.textContent = calc.submittedCount > 0 ? calc.finalScore.toFixed(2) : "0.00";
+  prevTotalEl.style.color = "#fbbf24";
   document.getElementById("preview-acc").textContent = calc.submittedCount > 0 ? calc.avgAccuracy.toFixed(2) : "0.00";
   document.getElementById("preview-pres").textContent = calc.submittedCount > 0 ? calc.avgPresentation.toFixed(2) : "0.00";
 
@@ -1253,8 +1083,6 @@ function initScoreboard() {
   }, 150);
 }
 
-let sbLastRedAlertTs = 0;
-
 function applyScoreboardState(incoming) {
   if (incoming.timestamp && incoming.timestamp < sbLastTimestamp) return;
   const wasRevealed = pmState.scoreRevealed;
@@ -1263,15 +1091,6 @@ function applyScoreboardState(incoming) {
   renderScoreboardDOM();
   if (!wasRevealed && pmState.scoreRevealed) {
     playRevealChime();
-  }
-  if (pmState.lastRedAlertTimestamp && pmState.lastRedAlertTimestamp > sbLastRedAlertTs) {
-    sbLastRedAlertTs = pmState.lastRedAlertTimestamp;
-    const sbWrap = document.getElementById("view-scoreboard");
-    if (sbWrap) {
-      sbWrap.classList.remove("red-alert-flash");
-      void sbWrap.offsetWidth;
-      sbWrap.classList.add("red-alert-flash");
-    }
   }
 }
 
@@ -1309,35 +1128,6 @@ function renderScoreboardDOM() {
   document.getElementById("sb-chip-p2").textContent = p2 ? p2.final.toFixed(2) : "--";
   document.getElementById("sb-chip-avg").textContent = avg ? avg.finalScore.toFixed(2) : "--";
 
-  // Red Light Warning Strip (Official WT Major/Total Deductions & DSQ)
-  const rlBar = document.getElementById("sb-redlight-bar");
-  const rlItemsEl = document.getElementById("sb-redlight-items");
-  const sbWrap = document.getElementById("view-scoreboard");
-  const violations = pmState.redLights || [];
-  const hasRedAlert = violations.length > 0 || Boolean(pmState.disqualified) || Boolean(pmState.overtimeRedLight);
-  if (sbWrap) sbWrap.classList.toggle("red-alert-active", hasRedAlert);
-
-  if (rlBar && rlItemsEl) {
-    if (hasRedAlert) {
-      rlBar.style.display = "flex";
-      let pillsHtml = "";
-      if (pmState.disqualified) {
-        pillsHtml += `<span class="sb-rl-pill" style="background:#dc2626;border-color:#ffffff;">⛔ ${escapeHtml(pmState.dsqReason || "DSQ 失格")}</span>`;
-      }
-      if (pmState.overtimeRedLight && !violations.some(v => v.type === "overtime")) {
-        pillsHtml += `<span class="sb-rl-pill">${renderRedDotsHtml(1)} 演練超時 (超過 90 秒)</span>`;
-      }
-      pillsHtml += violations.map(v => {
-        const dotCount = v.dots || Math.max(1, Math.round(Number(v.deduction) / 0.3));
-        return `<span class="sb-rl-pill">${renderRedDotsHtml(dotCount)} ${escapeHtml(v.label)} (-${Number(v.deduction).toFixed(1)})</span>`;
-      }).join("");
-      rlItemsEl.innerHTML = pillsHtml;
-    } else {
-      rlBar.style.display = "none";
-      rlItemsEl.innerHTML = "";
-    }
-  }
-
   const calc = calculatePoomsaeResult(pmState.judges, pmState.judgeCount, pmState.deduction);
 
   // Switch Live vs Reveal Stage
@@ -1350,40 +1140,28 @@ function renderScoreboardDOM() {
 
     document.getElementById("sb-rev-acc").textContent = calc.avgAccuracy.toFixed(2);
     document.getElementById("sb-rev-pres").textContent = calc.avgPresentation.toFixed(2);
+    document.getElementById("sb-rev-total").textContent = calc.finalScore.toFixed(2);
 
-    const totalHero = document.querySelector(".sb-total-hero");
-    const totalNumEl = document.getElementById("sb-rev-total");
     const dedEl = document.getElementById("sb-rev-deduct");
-    if (pmState.disqualified) {
-      if (totalHero) totalHero.classList.add("is-dsq");
-      totalNumEl.textContent = "DSQ";
+    if (pmState.deduction > 0) {
       dedEl.style.display = "inline-block";
-      dedEl.textContent = `⛔ ${pmState.dsqReason || "失格 (0.00)"}`;
+      dedEl.textContent = `DEDUCTION 扣分 -${pmState.deduction.toFixed(2)}`;
     } else {
-      if (totalHero) totalHero.classList.remove("is-dsq");
-      totalNumEl.textContent = calc.finalScore.toFixed(2);
-      if (pmState.deduction > 0) {
-        dedEl.style.display = "inline-block";
-        dedEl.textContent = `🔴 DEDUCTION 總分扣分 -${pmState.deduction.toFixed(2)}`;
-      } else {
-        dedEl.style.display = "none";
-      }
+      dedEl.style.display = "none";
     }
 
-    // Render Official Judge Matrix (with individual red dots for each -0.3 major error)
+    // Render Official Judge Matrix
     const matrix = document.getElementById("sb-matrix");
     matrix.style.gridTemplateColumns = `repeat(${pmState.judgeCount}, 1fr)`;
     let mHtml = "";
     for (let i = 1; i <= pmState.judgeCount; i++) {
       const j = pmState.judges && pmState.judges[String(i)];
       const isSub = Boolean(j && j.submitted);
-      const majorCnt = (j && j.majorCount) || 0;
-      const showRl = Boolean(pmState.showJudgeRedLight !== false && majorCnt > 0);
       const accDrop = calc.dropApplied && (calc.accHighJudge === i ? "HIGH" : (calc.accLowJudge === i ? "LOW" : ""));
       const presDrop = calc.dropApplied && (calc.presHighJudge === i ? "HIGH" : (calc.presLowJudge === i ? "LOW" : ""));
 
       mHtml += `
-        <div class="sb-matrix-card ${showRl ? "has-redlight" : ""}">
+        <div class="sb-matrix-card">
           <div class="sb-matrix-judge">JUDGE ${i}</div>
           <div class="sb-matrix-row ${accDrop ? "dropped" : ""}">
             <span class="lbl">ACC</span>
@@ -1393,7 +1171,6 @@ function renderScoreboardDOM() {
             <span class="lbl">PRES</span>
             <span class="num" style="color:#fbbf24;">${isSub ? Number(j.presentation).toFixed(1) : "--"}${presDrop ? `<span class="sb-drop-badge">${presDrop}</span>` : ""}</span>
           </div>
-          ${showRl ? `<div class="sb-matrix-reddots" title="重大錯誤 -0.3 × ${majorCnt}">${renderRedDotsHtml(majorCnt)}</div>` : ""}
         </div>
       `;
     }
@@ -1408,9 +1185,7 @@ function renderScoreboardDOM() {
     bigTimer.classList.toggle("overtime", elapsed > 90);
 
     const statusEl = document.getElementById("sb-live-status");
-    if (pmState.disqualified) {
-      statusEl.textContent = "⛔ DISQUALIFIED · 失格 (DSQ)";
-    } else if (pmState.timerRunning) {
+    if (pmState.timerRunning) {
       statusEl.textContent = "PERFORMANCE IN PROGRESS · 演練進行中";
     } else if (calc.submittedCount >= pmState.judgeCount) {
       statusEl.textContent = "ALL JUDGES SUBMITTED · 全體裁判已送出分數";
@@ -1420,19 +1195,13 @@ function renderScoreboardDOM() {
 
     const lamps = document.getElementById("sb-judge-lamps");
     let lHtml = "";
-    const nowMs = Date.now();
     for (let i = 1; i <= pmState.judgeCount; i++) {
       const j = pmState.judges && pmState.judges[String(i)];
       const isSub = Boolean(j && j.submitted);
-      const majorCnt = (j && j.majorCount) || 0;
-      const showJudgeRl = Boolean(pmState.showJudgeRedLight !== false && majorCnt > 0);
-      const recentFlash = showJudgeRl && j && j.lastMajorTimestamp && (nowMs - j.lastMajorTimestamp < 1200);
       lHtml += `
-        <div class="sb-lamp ${isSub ? "submitted" : ""} ${showJudgeRl ? "redlight-on" : ""} ${recentFlash ? "redlight-flash" : ""}">
-          <div class="sb-lamp-led"></div>
+        <div class="sb-lamp ${isSub ? "submitted" : ""}">
           <div class="sb-lamp-title">J${i}</div>
           <div class="sb-lamp-state">${isSub ? "✓ SUBMITTED" : "SCORING..."}</div>
-          <div class="sb-lamp-reddots">${showJudgeRl ? renderRedDotsHtml(majorCnt) : ""}</div>
         </div>
       `;
     }

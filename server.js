@@ -88,7 +88,6 @@ app.post('/api/poomsae/judge', (req, res) => {
     total: typeof payload.total === 'number' ? payload.total : 8.5,
     minorCount: payload.minorCount || 0,
     majorCount: payload.majorCount || 0,
-    lastMajorTimestamp: payload.lastMajorTimestamp || 0,
     status: payload.status || (payload.submitted ? 'submitted' : 'scoring'),
     submitted: Boolean(payload.submitted),
     lastSeen: Date.now()

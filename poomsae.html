@@ -251,32 +251,18 @@
         </button>
       </div>
 
-      <!-- Red Light System & Referee Violation Deductions (WT Official Rules) -->
-      <div class="ctrl-card redlight-control-card">
-        <div class="ctrl-card-title" style="margin-bottom:6px;">
-          <span style="color:#fca5a5;">🔴 品勢紅燈扣分系統（大扣分與總分扣分）</span>
-          <div style="display:flex;align-items:center;gap:8px;">
-            <label style="display:inline-flex;align-items:center;gap:4px;font-size:0.72rem;color:#cbd5e1;cursor:pointer;text-transform:none;">
-              <input type="checkbox" id="cfg-show-judge-redlight" checked style="accent-color:#ef4444;cursor:pointer;">
-              大螢幕顯示裁判 -0.3 紅點
-            </label>
-            <span id="ctrl-deduction-val" class="deduction-val-badge">-0.00</span>
-          </div>
+      <!-- Special Deductions Bar -->
+      <div class="ctrl-card deduction-bar">
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span style="font-size:0.82rem;font-weight:800;color:#fca5a5;">⚠️ 主審特殊扣分</span>
+          <span id="ctrl-deduction-val" class="deduction-val-badge">-0.00</span>
         </div>
-
-        <div class="redlight-btn-grid">
-          <button type="button" id="btn-rl-boundary" class="btn btn-rl-violation" title="身體越過比賽警戒線：總分扣 0.3（1顆紅燈）">🔴 越界出界 (-0.3)</button>
-          <button type="button" id="btn-rl-overtime" class="btn btn-rl-violation" title="公認品勢超過 90 秒上限：總分扣 0.3（1顆紅燈）">🔴 演練超時 (-0.3)</button>
-          <button type="button" id="btn-rl-restart" class="btn btn-rl-violation" title="打錯套路重新開始扣 0.6（2顆紅燈）；再次重來判 DSQ 失格">🔴🔴 打錯重來 (-0.6)</button>
-          <button type="button" id="btn-rl-dsq" class="btn btn-rl-dsq" title="兩次重新開始或嚴重違規：直接判定失格 (DSQ)">⛔ 判定失格 (DSQ)</button>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button type="button" id="btn-deduct-03" class="btn btn-danger btn-sm">+ 扣 0.3 (超時/出界)</button>
+          <button type="button" id="btn-deduct-06" class="btn btn-danger btn-sm">+ 扣 0.6 (重新開始)</button>
+          <button type="button" id="btn-deduct-minus03" class="btn btn-secondary btn-sm">- 減回 0.3</button>
+          <button type="button" id="btn-deduct-clear" class="btn btn-secondary btn-sm">清除扣分</button>
         </div>
-
-        <div class="redlight-tools-row">
-          <button type="button" id="btn-deduct-clear" class="btn btn-secondary btn-sm">↺ 清除主審紅燈與失格狀態</button>
-          <span style="font-size:0.7rem;color:#94a3b8;align-self:center;">註：裁判按 -0.3 重大錯誤會於下方裁判席亮紅點</span>
-        </div>
-
-        <div id="ctrl-redlights-list" class="ctrl-redlights-list"></div>
       </div>
 
       <!-- Live Judges Matrix Card -->
@@ -409,12 +395,6 @@
         </div>
       </div>
     </section>
-
-    <!-- Red Light Warning Strip (Visible when any violation / red beacon is active) -->
-    <div id="sb-redlight-bar" class="sb-redlight-bar" style="display:none;">
-      <div class="sb-rl-beacon-dot"></div>
-      <div id="sb-redlight-items" class="sb-redlight-items"></div>
-    </div>
 
     <!-- Main Stage -->
     <main class="sb-stage">

@@ -951,7 +951,6 @@
             <span id="chip-minor" class="count-chip minor">小誤 -0.1 × 0</span>
             <span id="chip-major" class="count-chip major">大誤 -0.3 × 0</span>
           </div>
-          <div id="major-dots-row" class="major-dots-row"></div>
         </div>
         <div>
           <span id="acc-score-display" class="acc-score-big">4.0</span>
@@ -967,7 +966,7 @@
         </button>
         <button id="btn-major" class="btn-deduct major" data-deduct="0.3">
           <div class="deduct-val">-0.3</div>
-          <div class="deduct-title">重大錯誤 🔴</div>
+          <div class="deduct-title">重大錯誤</div>
           <div class="deduct-hint">錯招/漏做・喊聲錯誤<br>嚴重失衡・停頓＞3秒<br>目視/踱步・張掌撐骨盆<br>起收勢位置偏差</div>
         </button>
       </div>
@@ -1305,10 +1304,8 @@
       }
       deductionHistory.push(val);
       if (val >= 0.3) {
-        lastMajorTimestamp = Date.now();
         triggerVibrate([45, 35, 65]);
         playClick("major");
-        showToast("🔴 已亮大失誤紅燈 (-0.3)");
       } else {
         triggerVibrate(40);
         playClick("soft");
@@ -1368,12 +1365,6 @@
       document.getElementById("tab-badge-pres").textContent = presTotal.toFixed(1);
       document.getElementById("chip-minor").textContent = `小誤 -0.1 × ${minorCount}`;
       document.getElementById("chip-major").textContent = `大誤 -0.3 × ${majorCount}`;
-      const dotsEl = document.getElementById("major-dots-row");
-      if (dotsEl) {
-        dotsEl.innerHTML = majorCount > 0
-          ? Array.from({ length: majorCount }, () => `<span class="major-red-dot" title="-0.3 重大錯誤"></span>`).join("")
-          : `<span style="font-size:0.7rem;color:#64748b;">尚無重大錯誤紅燈</span>`;
-      }
       document.getElementById("btn-undo").disabled = deductionHistory.length === 0;
 
       ["speed", "rhythm", "energy"].forEach(k => {
