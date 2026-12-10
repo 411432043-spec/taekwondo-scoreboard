@@ -260,6 +260,10 @@
       flex-shrink: 0;
     }
 
+    .athlete-banner.no-corner {
+      border-left-color: #fbbf24;
+    }
+
     .athlete-banner.corner-red {
       border-left-color: #ef4444;
     }
@@ -1518,8 +1522,10 @@
           document.getElementById("banner-round").textContent = `第 ${st.poomsaeIndex || 1} 品勢`;
 
           const banner = document.getElementById("athlete-banner");
-          banner.classList.toggle("corner-red", st.corner === "red");
-          banner.classList.toggle("corner-blue", st.corner !== "red");
+          const isPK = st.mode === "pk";
+          banner.classList.toggle("no-corner", !isPK);
+          banner.classList.toggle("corner-red", isPK && st.corner === "red");
+          banner.classList.toggle("corner-blue", isPK && st.corner !== "red");
 
           isScoreRevealed = Boolean(st.scoreRevealed);
           if (isSubmitted) updateLockOverlayUI();

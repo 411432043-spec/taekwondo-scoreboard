@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>跆拳道品勢電子計分系統 - WT Poomsae Scoring System</title>
-  <link rel="stylesheet" href="poomsae.css?v=20261211g">
+  <link rel="stylesheet" href="poomsae.css?v=20261211h">
 </head>
 <body>
 
@@ -57,8 +57,8 @@
        2. SPLIT SCREEN VIEW (#split)
        ========================================================================== -->
   <div id="view-split" class="split-wrapper" style="display: none;">
-    <iframe src="poomsae.html?v=20261211g#control" class="split-pane split-left" title="Poomsae Operator Console"></iframe>
-    <iframe src="poomsae.html?v=20261211g#scoreboard" class="split-pane split-right" title="Poomsae Public Scoreboard"></iframe>
+    <iframe src="poomsae.html?v=20261211h#control" class="split-pane split-left" title="Poomsae Operator Console"></iframe>
+    <iframe src="poomsae.html?v=20261211h#scoreboard" class="split-pane split-right" title="Poomsae Public Scoreboard"></iframe>
   </div>
 
   <!-- ==========================================================================
@@ -146,8 +146,8 @@
 
       <div class="ctrl-card">
         <div class="ctrl-card-title">上場選手與演練品勢</div>
-        <div class="form-group">
-          <label>出賽角位 (青 / 紅)</label>
+        <div class="form-group" id="ctrl-corner-group" style="display: none;">
+          <label>出賽角位 (PK 淘汰賽專用)</label>
           <div class="corner-toggle-group">
             <button type="button" id="btn-corner-blue" class="btn-corner blue active">🟦 青方 (CHONG)</button>
             <button type="button" id="btn-corner-red" class="btn-corner red">🟥 紅方 (HONG)</button>
@@ -432,9 +432,9 @@
     </header>
 
     <!-- Competitor Banner -->
-    <section id="sb-athlete-bar" class="sb-athlete-bar">
+    <section id="sb-athlete-bar" class="sb-athlete-bar no-corner">
       <div class="sb-athlete-info">
-        <div id="sb-corner-tag" class="sb-corner-tag">CHONG</div>
+        <div id="sb-corner-tag" class="sb-corner-tag" style="display: none;">CHONG</div>
         <div id="sb-athlete-name" class="sb-athlete-name">READY</div>
         <div id="sb-athlete-team" class="sb-athlete-team"></div>
       </div>
@@ -556,6 +556,6 @@
   </div>
 
   <script src="qrcode.min.js"></script>
-  <script src="poomsae.js?v=20261211g"></script>
+  <script src="poomsae.js?v=20261211h"></script>
 </body>
 </html>

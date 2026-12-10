@@ -291,7 +291,7 @@ function initLauncher() {
       e.preventDefault();
       initPmAudio();
       window.open(
-        "poomsae.html?v=20261211g#scoreboard",
+        "poomsae.html?v=20261211h#scoreboard",
         "TKD_Poomsae_Scoreboard",
         "width=1280,height=720,menubar=no,toolbar=no,location=no,status=no"
       );
@@ -1033,7 +1033,7 @@ function saveScoreToBoard(slotData) {
 
   pmState.currentPoomsaeScores[pmState.poomsaeIndex] = slotData;
 
-  const athleteName = pmState.athleteName || (pmState.corner === "red" ? "HONG" : "CHONG");
+  const athleteName = pmState.athleteName || (pmState.mode === "pk" ? (pmState.corner === "red" ? "HONG" : "CHONG") : "ATHLETE");
   const athleteTeam = pmState.athleteTeam || "";
 
   if (pmState.mode === "pk") {
@@ -1382,8 +1382,10 @@ function renderControlDOM() {
   document.getElementById("val-slot-p2").textContent = p2 ? p2.final.toFixed(2) : "--";
   document.getElementById("val-slot-avg").textContent = twoAvg ? twoAvg.finalScore.toFixed(2) : "--";
 
-  // Show either Ranking or PK panel
+  // Show either Ranking or PK panel (Corner selection only applies to PK mode)
   const isPK = pmState.mode === "pk";
+  const cornerGroup = document.getElementById("ctrl-corner-group");
+  if (cornerGroup) cornerGroup.style.display = isPK ? "block" : "none";
   document.getElementById("ctrl-pk-panel").style.display = isPK ? "block" : "none";
   document.getElementById("ctrl-ranking-panel").style.display = isPK ? "none" : "flex";
 
@@ -1645,11 +1647,17 @@ function renderScoreboardDOM() {
   document.getElementById("sb-poomsae-pill").textContent = `POOMSAE ${pmState.poomsaeIndex || 1} · ${activePmEn}`;
   document.getElementById("sb-match-num").textContent = pmState.matchId ? `MATCH ${pmState.matchId}` : "";
 
-  // Competitor Banner
+  // Competitor Banner (No CHONG/HONG corner in Cut-off ranking mode)
   const bar = document.getElementById("sb-athlete-bar");
+  const isPK = pmState.mode === "pk";
   const isRed = pmState.corner === "red";
-  bar.classList.toggle("corner-red", isRed);
-  document.getElementById("sb-corner-tag").textContent = isRed ? "HONG" : "CHONG";
+  bar.classList.toggle("no-corner", !isPK);
+  bar.classList.toggle("corner-red", isPK && isRed);
+  const cornerTag = document.getElementById("sb-corner-tag");
+  if (cornerTag) {
+    cornerTag.style.display = isPK ? "block" : "none";
+    cornerTag.textContent = isRed ? "HONG" : "CHONG";
+  }
   document.getElementById("sb-athlete-name").textContent = pmState.athleteName || "READY";
   document.getElementById("sb-athlete-team").textContent = pmState.athleteTeam || "";
 
