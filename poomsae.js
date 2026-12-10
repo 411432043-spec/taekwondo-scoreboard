@@ -25,6 +25,17 @@ let pmState = {
   timerRunning: false,
   timerEndTime: null,
 
+  // 60s Rest Timer between Poomsae 1 & Poomsae 2 (Persistent Top-Most Bottom-Left HUD)
+  restDuration: 60,
+  restActive: false,
+  restRunning: false,
+  restRemaining: 60,
+  restEndTime: null,
+
+  // Pre-entered Athlete Roster / Queue: [{ id, name, team }]
+  roster: [],
+  currentRosterIndex: -1,
+
   // Operator special deduction (e.g. -0.3 overtime / boundary, -0.6 restart)
   deduction: 0,
 
@@ -236,6 +247,14 @@ function getLiveRemainingSeconds(st) {
   return st.timerDuration || 90;
 }
 
+function getLiveRestRemainingSeconds(st) {
+  if (st.restRunning && st.restEndTime) {
+    return Math.max(0, (st.restEndTime - Date.now()) / 1000);
+  }
+  if (typeof st.restRemaining === "number") return Math.max(0, st.restRemaining);
+  return st.restDuration || 60;
+}
+
 // ==========================================================================
 // Router
 // ==========================================================================
@@ -272,7 +291,7 @@ function initLauncher() {
       e.preventDefault();
       initPmAudio();
       window.open(
-        "poomsae.html?v=20261211d#scoreboard",
+        "poomsae.html?v=20261211e#scoreboard",
         "TKD_Poomsae_Scoreboard",
         "width=1280,height=720,menubar=no,toolbar=no,location=no,status=no"
       );
@@ -305,8 +324,14 @@ function initControl() {
       pmState = Object.assign({}, pmState, parsed);
       pmState.timerRunning = false;
       pmState.timerEndTime = null;
+      pmState.restRunning = false;
+      pmState.restEndTime = null;
       if (typeof pmState.timerDuration !== "number" || pmState.timerDuration <= 0) pmState.timerDuration = 90;
       if (typeof pmState.timerRemaining !== "number") pmState.timerRemaining = pmState.timerDuration;
+      if (typeof pmState.restDuration !== "number" || pmState.restDuration <= 0) pmState.restDuration = 60;
+      if (typeof pmState.restRemaining !== "number") pmState.restRemaining = pmState.restDuration;
+      if (!Array.isArray(pmState.roster)) pmState.roster = [];
+      if (typeof pmState.currentRosterIndex !== "number") pmState.currentRosterIndex = -1;
       if (pmState.division === "個人公認品勢組") pmState.division = "";
       if (!pmState.poomsae1Name) pmState.poomsae1Name = pmState.poomsaeName || "高麗 (Koryo)";
       if (typeof pmState.poomsae2Name !== "string") pmState.poomsae2Name = "金剛 (Keumgang)";
@@ -319,7 +344,7 @@ function initControl() {
   initPoomsaeQR();
   renderControlDOM();
   broadcastPoomsaeState();
-  logControlEvent("品勢計分主控台已啟動，支援第1/第2品勢預選與倒數計時。", "highlight");
+  logControlEvent("品勢計分主控台已啟動，支援預先批次名單、第1/2品勢與 60 秒休息倒數。", "highlight");
 
   // Push initial session to server so mobile judges stay aligned
   fetch("/api/poomsae/state", {
@@ -331,32 +356,58 @@ function initControl() {
   // Poll mobile judge submissions every 400ms
   ctrlPollInterval = setInterval(pollJudgeSubmissions, 400);
 
-  // Local countdown timer tick + 1s sync heartbeat while running
+  // Local countdown timer & 60s rest timer tick + 1s sync heartbeat while running
   let lastTimerSyncMs = 0;
+  let lastRestSyncMs = 0;
   ctrlTimerInterval = setInterval(() => {
-    if (!pmState.timerRunning) return;
-    const rem = getLiveRemainingSeconds(pmState);
-    const el = document.getElementById("ctrl-timer-val");
-    if (el) {
-      el.textContent = formatTimer(rem);
-      el.style.color = rem <= 10 ? "#ef4444" : "#fbbf24";
-    }
-    if (rem <= 0) {
-      pmState.timerRunning = false;
-      pmState.timerRemaining = 0;
-      pmState.timerEndTime = null;
-      if (!overtimeAlerted) {
-        overtimeAlerted = true;
-        playOvertimeAlert();
-        broadcastPoomsaeSound("overtime");
-        logControlEvent("⏰ 演練倒數時間結束 (0:00)！", "highlight");
+    // 1. Main performance countdown
+    if (pmState.timerRunning) {
+      const rem = getLiveRemainingSeconds(pmState);
+      const el = document.getElementById("ctrl-timer-val");
+      if (el) {
+        el.textContent = formatTimer(rem);
+        el.style.color = rem <= 10 ? "#ef4444" : "#fbbf24";
       }
-      renderControlDOM();
-      broadcastPoomsaeState();
-    } else if (Date.now() - lastTimerSyncMs >= 1000) {
-      lastTimerSyncMs = Date.now();
-      pmState.timerRemaining = rem;
-      broadcastPoomsaeState();
+      if (rem <= 0) {
+        pmState.timerRunning = false;
+        pmState.timerRemaining = 0;
+        pmState.timerEndTime = null;
+        if (!overtimeAlerted) {
+          overtimeAlerted = true;
+          playOvertimeAlert();
+          broadcastPoomsaeSound("overtime");
+          logControlEvent("⏰ 演練倒數時間結束 (0:00)！", "highlight");
+        }
+        renderControlDOM();
+        broadcastPoomsaeState();
+      } else if (Date.now() - lastTimerSyncMs >= 1000) {
+        lastTimerSyncMs = Date.now();
+        pmState.timerRemaining = rem;
+        broadcastPoomsaeState();
+      }
+    }
+
+    // 2. 60s Rest countdown between Poomsae 1 & Poomsae 2
+    if (pmState.restRunning) {
+      const rRem = getLiveRestRemainingSeconds(pmState);
+      const rEl = document.getElementById("ctrl-rest-val");
+      if (rEl) {
+        rEl.textContent = formatTimer(rRem);
+      }
+      if (rRem <= 0) {
+        pmState.restRunning = false;
+        pmState.restRemaining = 0;
+        pmState.restEndTime = null;
+        playRevealChime();
+        broadcastPoomsaeSound("reveal");
+        logControlEvent("🔔 兩品勢間休息時間結束 (0:00)，準備進入下一品勢！", "highlight");
+        renderControlDOM();
+        broadcastPoomsaeState();
+      } else if (Date.now() - lastRestSyncMs >= 1000) {
+        lastRestSyncMs = Date.now();
+        pmState.restRemaining = rRem;
+        broadcastPoomsaeState();
+      }
     }
   }, 150);
 }
@@ -406,6 +457,8 @@ function syncFormFromState() {
   document.getElementById("cfg-division").value = pmState.division || "";
   const durInput = document.getElementById("cfg-timer-duration");
   if (durInput) durInput.value = String(pmState.timerDuration || 90);
+  const restDurInput = document.getElementById("cfg-rest-duration");
+  if (restDurInput) restDurInput.value = String(pmState.restDuration || 60);
   document.getElementById("cfg-athlete-name").value = pmState.athleteName || "";
   document.getElementById("cfg-athlete-team").value = pmState.athleteTeam || "";
 
@@ -485,6 +538,39 @@ function bindControlEvents() {
     renderControlDOM();
     broadcastPoomsaeState();
   };
+  document.getElementById("cfg-rest-duration").onchange = () => {
+    const v = parseInt(document.getElementById("cfg-rest-duration").value, 10);
+    pmState.restDuration = isNaN(v) ? 60 : Math.max(5, Math.min(300, v));
+    if (!pmState.restRunning) {
+      pmState.restRemaining = pmState.restDuration;
+    }
+    renderControlDOM();
+    broadcastPoomsaeState();
+  };
+  document.getElementById("btn-rest-toggle").onclick = toggleRestTimer;
+  document.getElementById("btn-rest-stop").onclick = stopRestTimer;
+
+  // Roster / Batch athlete import controls
+  document.getElementById("btn-toggle-roster-import").onclick = () => {
+    const box = document.getElementById("roster-import-box");
+    const isHidden = box.style.display === "none";
+    box.style.display = isHidden ? "block" : "none";
+    if (isHidden) document.getElementById("roster-batch-input").focus();
+  };
+  document.getElementById("btn-roster-append").onclick = () => importRoster(false);
+  document.getElementById("btn-roster-replace").onclick = () => importRoster(true);
+  document.getElementById("btn-clear-roster").onclick = () => {
+    if ((pmState.roster || []).length === 0) return;
+    if (confirm("確定要清空所有預先輸入的出賽選手名單嗎？")) {
+      pmState.roster = [];
+      pmState.currentRosterIndex = -1;
+      logControlEvent("已清空出賽選手名單");
+      renderControlDOM();
+      broadcastPoomsaeState();
+    }
+  };
+  document.getElementById("btn-roster-prev").onclick = () => stepRoster(-1);
+  document.getElementById("btn-roster-next").onclick = () => stepRoster(1);
   document.getElementById("btn-sound-chime").onclick = () => {
     initPmAudio();
     playRevealChime();
@@ -638,6 +724,10 @@ function togglePmTimer() {
     overtimeAlerted = false;
     pmState.timerRunning = true;
     pmState.timerEndTime = Date.now() + pmState.timerRemaining * 1000;
+    pmState.restRunning = false;
+    pmState.restActive = false;
+    pmState.restEndTime = null;
+    pmState.restRemaining = pmState.restDuration || 60;
     pmState.scoreRevealed = false;
     pmState.showOverlay = "none";
     logControlEvent(`演練倒數開始 (${formatTimer(pmState.timerRemaining)})`);
@@ -668,6 +758,161 @@ function resetPmTimer() {
   broadcastPoomsaeState();
 }
 
+function toggleRestTimer() {
+  initPmAudio();
+  if (pmState.restRunning) {
+    pmState.restRemaining = getLiveRestRemainingSeconds(pmState);
+    pmState.restRunning = false;
+    pmState.restEndTime = null;
+    logControlEvent(`☕ 休息倒數暫停 (${formatTimer(pmState.restRemaining)})`);
+  } else {
+    if (!pmState.restActive || (pmState.restRemaining || 0) <= 0) {
+      pmState.restRemaining = pmState.restDuration || 60;
+    }
+    pmState.restActive = true;
+    pmState.restRunning = true;
+    pmState.restEndTime = Date.now() + pmState.restRemaining * 1000;
+    logControlEvent(`☕ 開始品勢間休息倒數 (${formatTimer(pmState.restRemaining)})，大螢幕左下角已常駐顯示`, "highlight");
+  }
+  renderControlDOM();
+  broadcastPoomsaeState();
+}
+
+function stopRestTimer() {
+  pmState.restActive = false;
+  pmState.restRunning = false;
+  pmState.restRemaining = pmState.restDuration || 60;
+  pmState.restEndTime = null;
+  logControlEvent("已結束並隱藏左下角休息倒數");
+  renderControlDOM();
+  broadcastPoomsaeState();
+}
+
+// ==========================================================================
+// Batch Athlete Roster / Queue Management
+// ==========================================================================
+function parseRosterLines(rawText) {
+  const lines = String(rawText || "").split(/\r?\n/);
+  const result = [];
+  lines.forEach(line => {
+    const clean = line.trim();
+    if (!clean) return;
+    let name = clean;
+    let team = "";
+    if (/[,，\/\t|]/.test(clean)) {
+      const parts = clean.split(/[,，\/\t|]/).map(s => s.trim()).filter(Boolean);
+      name = parts[0] || "";
+      team = parts.slice(1).join(" ");
+    } else if (/\s{2,}/.test(clean)) {
+      const parts = clean.split(/\s{2,}/).map(s => s.trim()).filter(Boolean);
+      name = parts[0] || "";
+      team = parts.slice(1).join(" ");
+    } else if (/^[\u4e00-\u9fff]+\s+.+/.test(clean)) {
+      const idx = clean.indexOf(" ");
+      name = clean.slice(0, idx).trim();
+      team = clean.slice(idx + 1).trim();
+    }
+    if (name) {
+      result.push({
+        id: `${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        name,
+        team
+      });
+    }
+  });
+  return result;
+}
+
+function importRoster(replaceMode) {
+  const ta = document.getElementById("roster-batch-input");
+  const parsed = parseRosterLines(ta ? ta.value : "");
+  if (parsed.length === 0) {
+    alert("請至少輸入一位選手（每行一位）！");
+    return;
+  }
+  if (!Array.isArray(pmState.roster)) pmState.roster = [];
+  if (replaceMode) {
+    pmState.roster = parsed;
+    pmState.currentRosterIndex = -1;
+  } else {
+    pmState.roster = pmState.roster.concat(parsed);
+  }
+  if (ta) ta.value = "";
+  const box = document.getElementById("roster-import-box");
+  if (box) box.style.display = "none";
+
+  logControlEvent(`📋 已${replaceMode ? "載入" : "新增"} ${parsed.length} 位出賽選手（目前名單共 ${pmState.roster.length} 位）`, "success");
+
+  if (replaceMode || pmState.currentRosterIndex < 0) {
+    selectRosterAthlete(0);
+  } else {
+    renderControlDOM();
+    broadcastPoomsaeState();
+  }
+}
+
+function selectRosterAthlete(idx) {
+  const list = pmState.roster || [];
+  if (idx < 0 || idx >= list.length) return;
+  const item = list[idx];
+  pmState.currentRosterIndex = idx;
+  pmState.athleteName = item.name;
+  pmState.athleteTeam = item.team || "";
+  if (pmState.mode === "pk") {
+    pmState.corner = idx % 2 === 0 ? "blue" : "red";
+  }
+
+  let matched = null;
+  if (pmState.mode === "pk") {
+    const side = pmState.pk[pmState.corner === "red" ? "red" : "blue"];
+    if (side && side.name === item.name && side.team === (item.team || "")) matched = side;
+  } else {
+    matched = (pmState.rankings || []).find(r => r.name === item.name && r.team === (item.team || "")) || null;
+  }
+
+  pmState.currentPoomsaeScores = matched
+    ? { 1: matched.p1 || null, 2: matched.p2 || null }
+    : { 1: null, 2: null };
+  pmState.poomsaeIndex = 1;
+  pmState.restActive = false;
+  pmState.restRunning = false;
+  pmState.restEndTime = null;
+  pmState.restRemaining = pmState.restDuration || 60;
+  syncActivePoomsaeName();
+  syncFormFromState();
+  unlockJudgesForNewRoutine();
+  logControlEvent(`🥋 已切換上場選手 [#${idx + 1}]：${item.name}${item.team ? " (" + item.team + ")" : ""}`, "highlight");
+}
+
+function stepRoster(delta) {
+  const list = pmState.roster || [];
+  if (list.length === 0) {
+    if (delta > 0) prepareNextAthlete();
+    return;
+  }
+  const nextIdx = pmState.currentRosterIndex < 0
+    ? (delta > 0 ? 0 : list.length - 1)
+    : pmState.currentRosterIndex + delta;
+  if (nextIdx < 0) {
+    logControlEvent("已經是名單第一位選手");
+    return;
+  }
+  if (nextIdx >= list.length) {
+    alert("已經到達出賽名單最後一位選手！");
+    return;
+  }
+  selectRosterAthlete(nextIdx);
+}
+
+function deleteRosterItem(idx, e) {
+  if (e) e.stopPropagation();
+  pmState.roster = (pmState.roster || []).filter((_, i) => i !== idx);
+  if (pmState.currentRosterIndex === idx) pmState.currentRosterIndex = -1;
+  else if (pmState.currentRosterIndex > idx) pmState.currentRosterIndex--;
+  renderControlDOM();
+  broadcastPoomsaeState();
+}
+
 function resetPoomsaeAll() {
   if (!confirm("確定要一鍵清除整場品勢比賽嗎？\n這將清空所有裁判分數、選手資料、排名榜、PK 紀錄並重置倒數計時與手機裁判端！")) {
     return;
@@ -681,6 +926,11 @@ function resetPoomsaeAll() {
   pmState.timerRunning = false;
   pmState.timerRemaining = pmState.timerDuration || 90;
   pmState.timerEndTime = null;
+  pmState.restActive = false;
+  pmState.restRunning = false;
+  pmState.restRemaining = pmState.restDuration || 60;
+  pmState.restEndTime = null;
+  pmState.currentRosterIndex = -1;
   overtimeAlerted = false;
   pmState.deduction = 0;
   pmState.judges = {};
@@ -722,6 +972,10 @@ function unlockJudgesForNewRoutine() {
   pmState.deduction = 0;
   pmState.scoreRevealed = false;
   pmState.showOverlay = "none";
+  pmState.restActive = false;
+  pmState.restRunning = false;
+  pmState.restEndTime = null;
+  pmState.restRemaining = pmState.restDuration || 60;
   resetPmTimer();
   lastSubmittedCounts = {};
 
@@ -737,6 +991,11 @@ function unlockJudgesForNewRoutine() {
 }
 
 function prepareNextAthlete() {
+  const list = pmState.roster || [];
+  if (list.length > 0 && pmState.currentRosterIndex + 1 < list.length) {
+    selectRosterAthlete(pmState.currentRosterIndex + 1);
+    return;
+  }
   applyAthleteSettings(false);
   pmState.currentPoomsaeScores = { 1: null, 2: null };
   pmState.poomsaeIndex = 1;
@@ -958,6 +1217,51 @@ function renderControlDOM() {
   const toggleBtn = document.getElementById("btn-timer-toggle");
   toggleBtn.textContent = pmState.timerRunning ? "⏸ 暫停倒數 (Space)" : "▶ 開始倒數 (Space)";
 
+  // 60s Rest Timer controls
+  const rRem = getLiveRestRemainingSeconds(pmState);
+  const rEl = document.getElementById("ctrl-rest-val");
+  if (rEl) {
+    rEl.textContent = formatTimer(rRem);
+    rEl.classList.toggle("active", Boolean(pmState.restActive));
+  }
+  const restToggleBtn = document.getElementById("btn-rest-toggle");
+  if (restToggleBtn) {
+    restToggleBtn.textContent = pmState.restRunning
+      ? "⏸ 暫停休息"
+      : (pmState.restActive && rRem > 0 ? "▶ 繼續休息" : `▶ 開始休息 ${pmState.restDuration || 60} 秒`);
+  }
+
+  // Athlete Roster List
+  const roster = pmState.roster || [];
+  const rosterCountEl = document.getElementById("ctrl-roster-count");
+  if (rosterCountEl) rosterCountEl.textContent = roster.length;
+  const rosterListEl = document.getElementById("ctrl-roster-list");
+  if (rosterListEl) {
+    if (roster.length === 0) {
+      rosterListEl.innerHTML = `<div style="text-align:center;color:#64748b;font-size:0.74rem;padding:10px 0;">點「➕ 批次輸入」可一次貼上全部選手</div>`;
+    } else {
+      rosterListEl.innerHTML = roster.map((item, idx) => {
+        const isAct = idx === pmState.currentRosterIndex;
+        const isDone = (pmState.rankings || []).some(r => r.name === item.name && r.team === (item.team || ""));
+        return `
+          <div class="roster-item ${isAct ? "active" : ""}" onclick="selectRosterAthlete(${idx})">
+            <div class="roster-item-left">
+              <span class="roster-idx">#${idx + 1}</span>
+              <div style="min-width:0;">
+                <div class="roster-name">${escapeHtml(item.name)}</div>
+                ${item.team ? `<div class="roster-team">${escapeHtml(item.team)}</div>` : ""}
+              </div>
+            </div>
+            <div style="display:flex;align-items:center;flex-shrink:0;">
+              ${isDone ? `<span class="roster-done-tag">✓</span>` : ""}
+              <button type="button" class="btn-del-roster" title="從名單移除" onclick="deleteRosterItem(${idx}, event)">✕</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+  }
+
   // Poomsae 1 / 2 active switch buttons
   const sw1 = document.getElementById("btn-switch-p1");
   const sw2 = document.getElementById("btn-switch-p2");
@@ -1169,12 +1473,20 @@ function broadcastPoomsaeSound(sound) {
 let sbInitialized = false;
 let sbLastTimestamp = 0;
 let localSbEndTime = null;
+let localSbRestEndTime = null;
 
 function getScoreboardRemainingSeconds() {
   if (pmState.timerRunning && localSbEndTime) {
     return Math.max(0, (localSbEndTime - Date.now()) / 1000);
   }
   return getLiveRemainingSeconds(pmState);
+}
+
+function getScoreboardRestRemainingSeconds() {
+  if (pmState.restRunning && localSbRestEndTime) {
+    return Math.max(0, (localSbRestEndTime - Date.now()) / 1000);
+  }
+  return getLiveRestRemainingSeconds(pmState);
 }
 
 function initScoreboard() {
@@ -1225,14 +1537,25 @@ function initScoreboard() {
       .catch(() => {});
   }, 800);
 
-  // Smooth local countdown timer loop (100ms)
+  // Smooth local countdown timer & 60s rest timer loop (100ms)
   setInterval(() => {
-    if (!pmState.timerRunning) return;
-    const el = document.getElementById("sb-big-timer");
-    if (!el) return;
-    const rem = getScoreboardRemainingSeconds();
-    el.textContent = formatTimer(rem);
-    el.classList.toggle("overtime", rem <= 10);
+    if (pmState.timerRunning) {
+      const el = document.getElementById("sb-big-timer");
+      if (el) {
+        const rem = getScoreboardRemainingSeconds();
+        el.textContent = formatTimer(rem);
+        el.classList.toggle("overtime", rem <= 10);
+      }
+    }
+    if (pmState.restRunning && pmState.restActive) {
+      const rEl = document.getElementById("sb-hud-rest-time");
+      const rPill = document.getElementById("sb-hud-rest");
+      if (rEl && rPill) {
+        const rRem = getScoreboardRestRemainingSeconds();
+        rEl.textContent = formatTimer(rRem);
+        rPill.classList.toggle("ending", rRem <= 10);
+      }
+    }
   }, 100);
 }
 
@@ -1241,10 +1564,11 @@ function applyScoreboardState(incoming) {
   if (incoming.timestamp && incoming.timestamp <= sbLastTimestamp) return;
   const wasRevealed = pmState.scoreRevealed;
   const wasRunning = Boolean(pmState.timerRunning);
+  const wasRestRunning = Boolean(pmState.restRunning);
   if (incoming.timestamp) sbLastTimestamp = incoming.timestamp;
   pmState = Object.assign({}, pmState, incoming);
 
-  // Clock-skew-proof local countdown target calculation
+  // Clock-skew-proof local countdown target calculation (main timer)
   if (pmState.timerRunning) {
     let senderRem;
     if (pmState.timerEndTime && pmState.timestamp) {
@@ -1258,6 +1582,22 @@ function applyScoreboardState(incoming) {
     }
   } else {
     localSbEndTime = null;
+  }
+
+  // Clock-skew-proof local countdown target calculation (60s rest timer)
+  if (pmState.restRunning) {
+    let senderRestRem;
+    if (pmState.restEndTime && pmState.timestamp) {
+      senderRestRem = Math.max(0, (pmState.restEndTime - pmState.timestamp) / 1000);
+    } else {
+      senderRestRem = typeof pmState.restRemaining === "number" ? pmState.restRemaining : (pmState.restDuration || 60);
+    }
+    const computedRestEnd = Date.now() + senderRestRem * 1000;
+    if (!localSbRestEndTime || !wasRestRunning || Math.abs(localSbRestEndTime - computedRestEnd) >= 1500) {
+      localSbRestEndTime = computedRestEnd;
+    }
+  } else {
+    localSbRestEndTime = null;
   }
 
   renderScoreboardDOM();
@@ -1443,6 +1783,33 @@ function renderScoreboardDOM() {
       } else {
         reasonEl.textContent = "DRAW";
       }
+    }
+  }
+
+  // Permanent Top-Most HUD Layer (z-index: 9999)
+  // Bottom-Left: 60s Rest Countdown | Bottom-Right: >> Next Poomsae
+  const hudRest = document.getElementById("sb-hud-rest");
+  const hudRestTime = document.getElementById("sb-hud-rest-time");
+  if (hudRest && hudRestTime) {
+    if (pmState.restActive) {
+      const rRem = getScoreboardRestRemainingSeconds();
+      hudRest.style.display = "inline-flex";
+      hudRestTime.textContent = formatTimer(rRem);
+      hudRest.classList.toggle("ending", rRem <= 10);
+    } else {
+      hudRest.style.display = "none";
+    }
+  }
+
+  const hudNext = document.getElementById("sb-hud-next");
+  const hudNextName = document.getElementById("sb-hud-next-name");
+  if (hudNext && hudNextName) {
+    const showNextP2 = Boolean(pmState.poomsae2Name) && (pmState.poomsaeIndex === 1 || pmState.restActive);
+    if (showNextP2) {
+      hudNext.style.display = "inline-flex";
+      hudNextName.textContent = toEnglishPoomsaeName(pmState.poomsae2Name);
+    } else {
+      hudNext.style.display = "none";
     }
   }
 }

@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>跆拳道品勢電子計分系統 - WT Poomsae Scoring System</title>
-  <link rel="stylesheet" href="poomsae.css?v=20261211d">
+  <link rel="stylesheet" href="poomsae.css?v=20261211e">
 </head>
 <body>
 
@@ -57,8 +57,8 @@
        2. SPLIT SCREEN VIEW (#split)
        ========================================================================== -->
   <div id="view-split" class="split-wrapper" style="display: none;">
-    <iframe src="poomsae.html?v=20261211d#control" class="split-pane split-left" title="Poomsae Operator Console"></iframe>
-    <iframe src="poomsae.html?v=20261211d#scoreboard" class="split-pane split-right" title="Poomsae Public Scoreboard"></iframe>
+    <iframe src="poomsae.html?v=20261211e#control" class="split-pane split-left" title="Poomsae Operator Console"></iframe>
+    <iframe src="poomsae.html?v=20261211e#scoreboard" class="split-pane split-right" title="Poomsae Public Scoreboard"></iframe>
   </div>
 
   <!-- ==========================================================================
@@ -104,9 +104,43 @@
           </div>
         </div>
 
-        <div class="form-group" style="margin-top:8px;">
-          <label for="cfg-timer-duration">演練倒數時間 (秒，WT 公認標準 90 秒)</label>
-          <input type="number" id="cfg-timer-duration" min="10" max="300" value="90">
+        <div class="form-row" style="margin-top:8px;">
+          <div class="form-group">
+            <label for="cfg-timer-duration">演練倒數 (秒)</label>
+            <input type="number" id="cfg-timer-duration" min="10" max="300" value="90">
+          </div>
+          <div class="form-group">
+            <label for="cfg-rest-duration">品勢間休息 (秒)</label>
+            <input type="number" id="cfg-rest-duration" min="5" max="300" value="60">
+          </div>
+        </div>
+      </div>
+
+      <!-- Pre-entered Athlete Roster / Queue Card -->
+      <div class="ctrl-card">
+        <div class="ctrl-card-title">
+          <span>📋 出賽選手名單 (<span id="ctrl-roster-count">0</span>)</span>
+          <div style="display:flex;gap:4px;">
+            <button type="button" id="btn-toggle-roster-import" class="btn btn-primary btn-sm">➕ 批次輸入</button>
+            <button type="button" id="btn-clear-roster" class="btn btn-secondary btn-sm">清空</button>
+          </div>
+        </div>
+
+        <div id="roster-import-box" style="display:none; margin-bottom:8px;">
+          <textarea id="roster-batch-input" class="roster-textarea" rows="4" placeholder="每行一位選手，姓名與單位可用逗號、斜線或空格分隔，例如：&#10;王小明, 東華大學&#10;林大華 / 台灣體大&#10;陳小美"></textarea>
+          <div style="display:flex;gap:6px;margin-top:6px;">
+            <button type="button" id="btn-roster-append" class="btn btn-emerald btn-sm" style="flex:1;">加入名單</button>
+            <button type="button" id="btn-roster-replace" class="btn btn-gold btn-sm" style="flex:1;">覆蓋名單</button>
+          </div>
+        </div>
+
+        <div class="roster-nav-row">
+          <button type="button" id="btn-roster-prev" class="btn btn-secondary btn-sm" style="flex:1;">⬅ 上一位</button>
+          <button type="button" id="btn-roster-next" class="btn btn-primary btn-sm" style="flex:1;">下一位 ➔</button>
+        </div>
+
+        <div id="ctrl-roster-list" class="roster-list">
+          <div style="text-align:center;color:#64748b;font-size:0.74rem;padding:10px 0;">點「➕ 批次輸入」可一次貼上全部選手</div>
         </div>
       </div>
 
@@ -218,18 +252,30 @@
         <span id="ctrl-session-badge" class="badge-pill">評分中 (未亮分)</span>
       </div>
 
-      <!-- Timer Control Card (Countdown) -->
-      <div class="ctrl-card timer-bar-card">
-        <div>
-          <div id="ctrl-timer-val" class="ctrl-timer-display">1:30</div>
-          <div id="ctrl-timer-hint" class="ctrl-timer-sub">WT 公認品勢倒數計時（預設 1:30 / 90 秒）</div>
+      <!-- Timer Control Card (Countdown + 60s Rest Between Poomsae) -->
+      <div class="ctrl-card timer-card-stacked">
+        <div class="timer-bar-card">
+          <div>
+            <div id="ctrl-timer-val" class="ctrl-timer-display">1:30</div>
+            <div id="ctrl-timer-hint" class="ctrl-timer-sub">WT 公認品勢倒數計時（預設 1:30 / 90 秒）</div>
+          </div>
+          <div class="timer-controls">
+            <button type="button" id="btn-timer-plus10" class="btn btn-secondary btn-sm">+10 秒</button>
+            <button type="button" id="btn-timer-toggle" class="btn btn-gold">▶ 開始倒數 (Space)</button>
+            <button type="button" id="btn-timer-minus10" class="btn btn-secondary btn-sm">-10 秒</button>
+            <button type="button" id="btn-timer-reset" class="btn btn-secondary btn-sm">↺ 重置 (R)</button>
+            <button type="button" id="btn-sound-chime" class="btn btn-secondary btn-sm" title="播放亮分音效">🔔 亮分音</button>
+          </div>
         </div>
-        <div class="timer-controls">
-          <button type="button" id="btn-timer-plus10" class="btn btn-secondary btn-sm">+10 秒</button>
-          <button type="button" id="btn-timer-toggle" class="btn btn-gold">▶ 開始倒數 (Space)</button>
-          <button type="button" id="btn-timer-minus10" class="btn btn-secondary btn-sm">-10 秒</button>
-          <button type="button" id="btn-timer-reset" class="btn btn-secondary btn-sm">↺ 重置 (R)</button>
-          <button type="button" id="btn-sound-chime" class="btn btn-secondary btn-sm" title="播放亮分音效">🔔 亮分音</button>
+        <div class="rest-bar-row">
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span style="font-size:0.78rem;font-weight:800;color:#93c5fd;">☕ 兩品勢間休息 (左下角常駐最上層)</span>
+            <span id="ctrl-rest-val" class="rest-val-badge">1:00</span>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button type="button" id="btn-rest-toggle" class="btn btn-primary btn-sm">▶ 開始休息 60 秒</button>
+            <button type="button" id="btn-rest-stop" class="btn btn-secondary btn-sm">✕ 結束／隱藏休息</button>
+          </div>
         </div>
       </div>
 
@@ -495,9 +541,21 @@
       </div>
       <div id="sb-pk-reason" class="sb-pk-reason"></div>
     </div>
+
+    <!-- Permanent Top-Most HUD Layer (z-index: 9999): Rest Countdown (Bottom-Left) & Next Poomsae >> (Bottom-Right) -->
+    <div id="sb-persistent-hud" class="sb-persistent-hud">
+      <div id="sb-hud-rest" class="sb-hud-pill sb-hud-rest" style="display:none;">
+        <span class="sb-hud-rest-label">REST</span>
+        <span id="sb-hud-rest-time" class="sb-hud-rest-time">1:00</span>
+      </div>
+      <div id="sb-hud-next" class="sb-hud-pill sb-hud-next" style="display:none;">
+        <span class="sb-hud-arrows">&gt;&gt;</span>
+        <span id="sb-hud-next-name" class="sb-hud-next-name">KEUMGANG</span>
+      </div>
+    </div>
   </div>
 
   <script src="qrcode.min.js"></script>
-  <script src="poomsae.js?v=20261211d"></script>
+  <script src="poomsae.js?v=20261211e"></script>
 </body>
 </html>
