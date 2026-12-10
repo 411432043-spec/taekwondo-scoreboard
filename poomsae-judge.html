@@ -802,6 +802,79 @@
       opacity: 1;
       transform: translateX(-50%) translateY(0);
     }
+
+    /* Major Red Dots inside Accuracy Card */
+    .major-dots-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 4px;
+      min-height: 14px;
+    }
+
+    .major-red-dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #ffffff 0%, #ff2a2a 42%, #991b1b 100%);
+      box-shadow: 0 0 8px #ff2a2a, 0 0 14px rgba(239, 68, 68, 0.85);
+      display: inline-block;
+    }
+
+    /* Official WT Deduction Guide Modal */
+    .guide-modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(9, 13, 22, 0.92);
+      backdrop-filter: blur(6px);
+      z-index: 90;
+      padding: 16px;
+      overflow-y: auto;
+      justify-content: center;
+      align-items: flex-start;
+    }
+
+    .guide-modal.show {
+      display: flex;
+    }
+
+    .guide-card {
+      background: #162033;
+      border: 1.5px solid #ef4444;
+      border-radius: 16px;
+      padding: 16px;
+      width: 100%;
+      max-width: 420px;
+      margin: auto;
+      text-align: left;
+    }
+
+    .guide-title {
+      font-size: 1.05rem;
+      font-weight: 900;
+      color: #fca5a5;
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .guide-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      font-size: 0.78rem;
+      color: #e2e8f0;
+      line-height: 1.45;
+      margin-bottom: 12px;
+    }
+
+    .guide-list li strong {
+      color: #fde68a;
+    }
   </style>
 </head>
 <body>
@@ -838,6 +911,7 @@
         <span id="judge-badge" class="judge-pill">裁判 J1</span>
       </div>
       <div class="top-actions">
+        <button class="pill-toggle" onclick="toggleGuide(true)" style="color:#fca5a5;border-color:rgba(239,68,68,0.45);">📖 標準</button>
         <button id="btn-toggle-haptic" class="pill-toggle on" onclick="toggleHaptic()">📳 震動</button>
         <button id="btn-toggle-sound" class="pill-toggle on" onclick="toggleSound()">🔊 音效</button>
         <button class="btn-role-change" onclick="changeRole()">換席</button>
@@ -872,11 +946,12 @@
     <section id="panel-acc" class="tab-panel active">
       <div class="acc-hero">
         <div class="acc-hero-left">
-          <div class="acc-label">演練中即時扣分 (滿分 4.0)</div>
+          <div class="acc-label">正確性即時扣分 (基礎分 4.0)</div>
           <div class="acc-counts">
             <span id="chip-minor" class="count-chip minor">小誤 -0.1 × 0</span>
             <span id="chip-major" class="count-chip major">大誤 -0.3 × 0</span>
           </div>
+          <div id="major-dots-row" class="major-dots-row"></div>
         </div>
         <div>
           <span id="acc-score-display" class="acc-score-big">4.0</span>
@@ -888,12 +963,12 @@
         <button id="btn-minor" class="btn-deduct minor" data-deduct="0.1">
           <div class="deduct-val">-0.1</div>
           <div class="deduct-title">小失誤</div>
-          <div class="deduct-hint">細微手腳晃動<br>步幅/手型略偏<br>輕微遲疑</div>
+          <div class="deduct-hint">細微手腳晃動<br>步幅/手型略偏<br>側踢握拳低於腰帶</div>
         </button>
         <button id="btn-major" class="btn-deduct major" data-deduct="0.3">
           <div class="deduct-val">-0.3</div>
-          <div class="deduct-title">大失誤</div>
-          <div class="deduct-hint">做錯動作/步型<br>漏做或多做<br>明顯失衡/中斷</div>
+          <div class="deduct-title">重大錯誤 🔴</div>
+          <div class="deduct-hint">錯招/漏做・喊聲錯誤<br>嚴重失衡・停頓＞3秒<br>目視/踱步・張掌撐骨盆<br>起收勢位置偏差</div>
         </button>
       </div>
 
@@ -1004,6 +1079,31 @@
         </div>
       </div>
       <button id="btn-unlock-edit" class="btn-unlock" onclick="unlockForEdit()">🔓 撤回並重新修改分數</button>
+    </div>
+  </div>
+
+  <!-- 4. Official WT Major Error Deduction Cheat-sheet Modal -->
+  <div id="guide-modal" class="guide-modal" onclick="if(event.target===this) toggleGuide(false)">
+    <div class="guide-card">
+      <div class="guide-title">
+        <span>🔴 重大錯誤（-0.3 紅燈）扣分標準</span>
+        <button onclick="toggleGuide(false)" style="background:none;border:none;color:#94a3b8;font-size:1.2rem;cursor:pointer;">✕</button>
+      </div>
+      <ul class="guide-list">
+        <li><strong>1. 動作錯誤或遺漏：</strong>做出錯誤招式/步法，或多做、漏做動作。</li>
+        <li><strong>2. 喊聲錯誤：</strong>忘記在指定動作喊聲（氣合）、喊錯時機或多喊聲。</li>
+        <li><strong>3. 嚴重失去平衡：</strong>重心不穩明顯晃動、腳步移動或手扶地。</li>
+        <li><strong>4. 動作停頓過久：</strong>因忘記動作等原因停頓超過 3 秒以上。</li>
+        <li><strong>5. 目視與步法失誤：</strong>踢擊時低頭看下方、視線與動作方向不一致、未踱步或錯踱步。</li>
+        <li><strong>6. 側踢支撐錯誤：</strong>側踢時手掌張開支撐骨盆（-0.3；僅握拳低於腰帶扣 -0.1）。</li>
+        <li><strong>7. 起勢與收勢偏差：</strong>結束站位與起始位置差距過大（金剛、地跆除外）。</li>
+      </ul>
+      <div style="background:#0f172a;border:1px solid #334155;border-radius:10px;padding:10px;font-size:0.75rem;color:#cbd5e1;line-height:1.45;margin-bottom:12px;">
+        <strong style="color:#fca5a5;">📌 主審總分扣分（由主控台操作）：</strong><br>
+        • 打錯套路重新開始：<strong>-0.6 分</strong>（2 顆紅燈）；再次忘記重來判 <strong>DSQ 失格</strong>。<br>
+        • 超過 90 秒或越界出界：<strong>-0.3 分</strong>（1 顆紅燈）。
+      </div>
+      <button class="btn-unlock" onclick="toggleGuide(false)">我知道了，返回評分</button>
     </div>
   </div>
 
@@ -1153,6 +1253,10 @@
       return round1(getAccuracy() + getPresentation());
     }
 
+    function toggleGuide(show) {
+      document.getElementById("guide-modal").classList.toggle("show", Boolean(show));
+    }
+
     function showToast(text) {
       const el = document.getElementById("toast");
       el.textContent = text;
@@ -1264,6 +1368,12 @@
       document.getElementById("tab-badge-pres").textContent = presTotal.toFixed(1);
       document.getElementById("chip-minor").textContent = `小誤 -0.1 × ${minorCount}`;
       document.getElementById("chip-major").textContent = `大誤 -0.3 × ${majorCount}`;
+      const dotsEl = document.getElementById("major-dots-row");
+      if (dotsEl) {
+        dotsEl.innerHTML = majorCount > 0
+          ? Array.from({ length: majorCount }, () => `<span class="major-red-dot" title="-0.3 重大錯誤"></span>`).join("")
+          : `<span style="font-size:0.7rem;color:#64748b;">尚無重大錯誤紅燈</span>`;
+      }
       document.getElementById("btn-undo").disabled = deductionHistory.length === 0;
 
       ["speed", "rhythm", "energy"].forEach(k => {

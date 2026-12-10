@@ -251,29 +251,29 @@
         </button>
       </div>
 
-      <!-- Red Light System & Referee Violation Deductions -->
+      <!-- Red Light System & Referee Violation Deductions (WT Official Rules) -->
       <div class="ctrl-card redlight-control-card">
         <div class="ctrl-card-title" style="margin-bottom:6px;">
-          <span style="color:#fca5a5;">🚨 品勢紅燈警示與主審違規扣分</span>
+          <span style="color:#fca5a5;">🔴 品勢紅燈扣分系統（大扣分與總分扣分）</span>
           <div style="display:flex;align-items:center;gap:8px;">
             <label style="display:inline-flex;align-items:center;gap:4px;font-size:0.72rem;color:#cbd5e1;cursor:pointer;text-transform:none;">
               <input type="checkbox" id="cfg-show-judge-redlight" checked style="accent-color:#ef4444;cursor:pointer;">
-              顯示裁判 -0.3 紅燈
+              大螢幕顯示裁判 -0.3 紅點
             </label>
             <span id="ctrl-deduction-val" class="deduction-val-badge">-0.00</span>
           </div>
         </div>
 
         <div class="redlight-btn-grid">
-          <button type="button" id="btn-rl-boundary" class="btn btn-rl-violation">🔴 踩線出界 (-0.3)</button>
-          <button type="button" id="btn-rl-overtime" class="btn btn-rl-violation">🔴 演練逾時 (-0.3)</button>
-          <button type="button" id="btn-rl-restart" class="btn btn-rl-violation">🔴 中斷／重來 (-0.3)</button>
-          <button type="button" id="btn-rl-penalty" class="btn btn-rl-violation">🔴 其他違規 (-0.3)</button>
+          <button type="button" id="btn-rl-boundary" class="btn btn-rl-violation" title="身體越過比賽警戒線：總分扣 0.3（1顆紅燈）">🔴 越界出界 (-0.3)</button>
+          <button type="button" id="btn-rl-overtime" class="btn btn-rl-violation" title="公認品勢超過 90 秒上限：總分扣 0.3（1顆紅燈）">🔴 演練超時 (-0.3)</button>
+          <button type="button" id="btn-rl-restart" class="btn btn-rl-violation" title="打錯套路重新開始扣 0.6（2顆紅燈）；再次重來判 DSQ 失格">🔴🔴 打錯重來 (-0.6)</button>
+          <button type="button" id="btn-rl-dsq" class="btn btn-rl-dsq" title="兩次重新開始或嚴重違規：直接判定失格 (DSQ)">⛔ 判定失格 (DSQ)</button>
         </div>
 
         <div class="redlight-tools-row">
-          <button type="button" id="btn-rl-beacon" class="btn btn-secondary btn-sm">🚨 手動紅燈警示 (L)</button>
-          <button type="button" id="btn-deduct-clear" class="btn btn-secondary btn-sm">↺ 清除紅燈與扣分</button>
+          <button type="button" id="btn-deduct-clear" class="btn btn-secondary btn-sm">↺ 清除主審紅燈與失格狀態</button>
+          <span style="font-size:0.7rem;color:#94a3b8;align-self:center;">註：裁判按 -0.3 重大錯誤會於下方裁判席亮紅點</span>
         </div>
 
         <div id="ctrl-redlights-list" class="ctrl-redlights-list"></div>
