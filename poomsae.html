@@ -100,7 +100,7 @@
           </div>
           <div class="form-group">
             <label for="cfg-division">比賽組別</label>
-            <input type="text" id="cfg-division" placeholder="例: 男子個人黑帶組" value="個人公認品勢組">
+            <input type="text" id="cfg-division" placeholder="例: U30 MALE" value="">
           </div>
         </div>
       </div>
@@ -365,10 +365,10 @@
     <header class="sb-header">
       <div class="sb-header-left">
         <span class="sb-wt-badge">WT POOMSAE</span>
-        <span id="sb-division" class="sb-division">個人公認品勢組</span>
+        <span id="sb-division" class="sb-division"></span>
       </div>
       <div class="sb-header-right">
-        <span id="sb-poomsae-pill" class="sb-poomsae-pill">第 1 品勢 · 高麗 (Koryo)</span>
+        <span id="sb-poomsae-pill" class="sb-poomsae-pill">POOMSAE 1 · KORYO</span>
         <span id="sb-match-num" class="sb-match-num">MATCH P101</span>
       </div>
     </header>
@@ -376,8 +376,8 @@
     <!-- Competitor Banner -->
     <section id="sb-athlete-bar" class="sb-athlete-bar">
       <div class="sb-athlete-info">
-        <div id="sb-corner-tag" class="sb-corner-tag">CHONG · 青方</div>
-        <div id="sb-athlete-name" class="sb-athlete-name">等待選手上場</div>
+        <div id="sb-corner-tag" class="sb-corner-tag">CHONG</div>
+        <div id="sb-athlete-name" class="sb-athlete-name">READY</div>
         <div id="sb-athlete-team" class="sb-athlete-team"></div>
       </div>
       <div id="sb-round-summary" class="sb-round-summary">
@@ -411,7 +411,7 @@
       <div id="sb-reveal-stage" class="sb-reveal-stage">
         <div class="sb-reveal-top">
           <div class="sb-subscore-card acc">
-            <div class="sb-sub-title">ACCURACY 準確度</div>
+            <div class="sb-sub-title">ACCURACY</div>
             <div id="sb-rev-acc" class="sb-sub-num">0.00</div>
             <div class="sb-sub-max">MAX 4.00</div>
           </div>
@@ -423,7 +423,7 @@
           </div>
 
           <div class="sb-subscore-card pres">
-            <div class="sb-sub-title">PRESENTATION 表現力</div>
+            <div class="sb-sub-title">PRESENTATION</div>
             <div id="sb-rev-pres" class="sb-sub-num">0.00</div>
             <div class="sb-sub-max">MAX 6.00</div>
           </div>
@@ -439,19 +439,18 @@
     <!-- Overlay A: Cut-off Ranking Leaderboard -->
     <div id="sb-overlay-ranking" class="sb-overlay">
       <div class="sb-overlay-header">
-        <div class="sb-overlay-title">🏆 RANKING · 即時成績排名榜</div>
+        <div class="sb-overlay-title">RANKING</div>
         <div id="sb-overlay-division" style="font-size:1.4rem;font-weight:800;color:#cbd5e1;"></div>
       </div>
       <table class="sb-ranking-table">
         <thead>
           <tr>
-            <th style="width:90px;">名次</th>
-            <th>選手姓名</th>
-            <th>所屬單位</th>
-            <th class="col-num">第 1 品勢</th>
-            <th class="col-num">第 2 品勢</th>
-            <th class="col-num">表現力</th>
-            <th class="col-num">最終總分</th>
+            <th style="width:90px;">RANK</th>
+            <th>ATHLETE</th>
+            <th>TEAM</th>
+            <th class="col-num">POOMSAE 1</th>
+            <th class="col-num">POOMSAE 2</th>
+            <th class="col-num">TOTAL</th>
           </tr>
         </thead>
         <tbody id="sb-ranking-tbody"></tbody>
@@ -461,14 +460,14 @@
     <!-- Overlay B: PK Head-to-Head Showdown Result -->
     <div id="sb-overlay-pk" class="sb-overlay">
       <div class="sb-overlay-header">
-        <div class="sb-overlay-title">⚔️ MATCH RESULT · 青紅對決結果</div>
+        <div class="sb-overlay-title">MATCH RESULT</div>
         <div id="sb-overlay-pk-div" style="font-size:1.4rem;font-weight:800;color:#cbd5e1;"></div>
       </div>
       <div class="sb-pk-grid">
         <div id="sb-pk-blue-card" class="sb-pk-card blue">
-          <div class="sb-pk-winner-badge">🏆 WINNER 獲勝</div>
+          <div class="sb-pk-winner-badge">WINNER</div>
           <div>
-            <div id="sb-pk-blue-name" class="sb-pk-name">青方選手</div>
+            <div id="sb-pk-blue-name" class="sb-pk-name">CHONG</div>
             <div id="sb-pk-blue-team" class="sb-pk-team"></div>
           </div>
           <div id="sb-pk-blue-score" class="sb-pk-big-score">--</div>
@@ -476,9 +475,9 @@
         </div>
 
         <div id="sb-pk-red-card" class="sb-pk-card red">
-          <div class="sb-pk-winner-badge">🏆 WINNER 獲勝</div>
+          <div class="sb-pk-winner-badge">WINNER</div>
           <div>
-            <div id="sb-pk-red-name" class="sb-pk-name">紅方選手</div>
+            <div id="sb-pk-red-name" class="sb-pk-name">HONG</div>
             <div id="sb-pk-red-team" class="sb-pk-team"></div>
           </div>
           <div id="sb-pk-red-score" class="sb-pk-big-score">--</div>

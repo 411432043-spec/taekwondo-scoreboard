@@ -10,7 +10,7 @@ let pmState = {
   mode: "cutoff", // "cutoff" | "pk"
   judgeCount: 5, // 3 | 5 | 7
   matchId: "P101",
-  division: "個人公認品勢組",
+  division: "",
   corner: "blue", // "blue" | "red"
   athleteName: "",
   athleteTeam: "",
@@ -303,6 +303,7 @@ function initControl() {
       pmState = Object.assign({}, pmState, parsed);
       pmState.timerRunning = false;
       pmState.timerStartTimestamp = null;
+      if (pmState.division === "個人公認品勢組") pmState.division = "";
       if (!pmState.poomsae1Name) pmState.poomsae1Name = pmState.poomsaeName || "高麗 (Koryo)";
       if (typeof pmState.poomsae2Name !== "string") pmState.poomsae2Name = "金剛 (Keumgang)";
       syncActivePoomsaeName();
@@ -667,7 +668,7 @@ function recordCurrentScore() {
   };
   pmState.currentPoomsaeScores[pmState.poomsaeIndex] = slotData;
 
-  const athleteName = pmState.athleteName || (pmState.corner === "red" ? "紅方選手" : "青方選手");
+  const athleteName = pmState.athleteName || (pmState.corner === "red" ? "HONG" : "CHONG");
   const athleteTeam = pmState.athleteTeam || "";
 
   if (pmState.mode === "pk") {
@@ -1046,6 +1047,7 @@ function initScoreboard() {
     const saved = localStorage.getItem("tkd_poomsae_state");
     if (saved) {
       pmState = Object.assign({}, pmState, JSON.parse(saved));
+      if (pmState.division === "個人公認品勢組") pmState.division = "";
     }
   } catch (e) {}
 
@@ -1094,31 +1096,38 @@ function applyScoreboardState(incoming) {
   }
 }
 
+function toEnglishPoomsaeName(name) {
+  if (!name) return "";
+  const m = String(name).match(/\(([^)]+)\)/);
+  if (m && m[1]) return m[1].trim().toUpperCase();
+  return String(name).trim().toUpperCase();
+}
+
 function renderScoreboardDOM() {
-  // Header
-  document.getElementById("sb-division").textContent = pmState.division || "公認品勢組";
-  document.getElementById("sb-poomsae-pill").textContent = `第 ${pmState.poomsaeIndex || 1} 品勢 · ${pmState.poomsaeName || "高麗 (Koryo)"}`;
+  // Header (100% English on Public Scoreboard, matching Kyorugi style)
+  document.getElementById("sb-division").textContent = pmState.division || "";
+  const activePmEn = toEnglishPoomsaeName(pmState.poomsaeName || "Koryo");
+  document.getElementById("sb-poomsae-pill").textContent = `POOMSAE ${pmState.poomsaeIndex || 1} · ${activePmEn}`;
   document.getElementById("sb-match-num").textContent = pmState.matchId ? `MATCH ${pmState.matchId}` : "";
 
   // Competitor Banner
   const bar = document.getElementById("sb-athlete-bar");
   const isRed = pmState.corner === "red";
   bar.classList.toggle("corner-red", isRed);
-  document.getElementById("sb-corner-tag").textContent = isRed ? "HONG · 紅方" : "CHONG · 青方";
-  document.getElementById("sb-athlete-name").textContent = pmState.athleteName || "等待選手上場";
+  document.getElementById("sb-corner-tag").textContent = isRed ? "HONG" : "CHONG";
+  document.getElementById("sb-athlete-name").textContent = pmState.athleteName || "READY";
   document.getElementById("sb-athlete-team").textContent = pmState.athleteTeam || "";
 
-  // 2-Poomsae Chips (Display pre-selected Poomsae names)
+  // 2-Poomsae Chips (Pure English names)
   const p1 = pmState.currentPoomsaeScores && pmState.currentPoomsaeScores[1];
   const p2 = pmState.currentPoomsaeScores && pmState.currentPoomsaeScores[2];
   const avg = computeTwoPoomsaeSummary(p1, p2);
-  const shortPm = (n) => (n ? n.split(" ")[0] : "");
   const hasP2 = Boolean(pmState.poomsae2Name);
 
   const lblP1 = document.getElementById("sb-chip-label-p1");
   const lblP2 = document.getElementById("sb-chip-label-p2");
-  if (lblP1) lblP1.textContent = pmState.poomsae1Name ? `P1 · ${shortPm(pmState.poomsae1Name)}` : "POOMSAE 1";
-  if (lblP2) lblP2.textContent = pmState.poomsae2Name ? `P2 · ${shortPm(pmState.poomsae2Name)}` : "POOMSAE 2";
+  if (lblP1) lblP1.textContent = pmState.poomsae1Name ? `P1 · ${toEnglishPoomsaeName(pmState.poomsae1Name)}` : "POOMSAE 1";
+  if (lblP2) lblP2.textContent = pmState.poomsae2Name ? `P2 · ${toEnglishPoomsaeName(pmState.poomsae2Name)}` : "POOMSAE 2";
   const boxP2 = document.getElementById("sb-chip-box-p2");
   const boxAvg = document.getElementById("sb-chip-box-avg");
   if (boxP2) boxP2.style.display = hasP2 ? "block" : "none";
@@ -1145,7 +1154,7 @@ function renderScoreboardDOM() {
     const dedEl = document.getElementById("sb-rev-deduct");
     if (pmState.deduction > 0) {
       dedEl.style.display = "inline-block";
-      dedEl.textContent = `DEDUCTION 扣分 -${pmState.deduction.toFixed(2)}`;
+      dedEl.textContent = `DEDUCTION -${pmState.deduction.toFixed(2)}`;
     } else {
       dedEl.style.display = "none";
     }
@@ -1186,11 +1195,11 @@ function renderScoreboardDOM() {
 
     const statusEl = document.getElementById("sb-live-status");
     if (pmState.timerRunning) {
-      statusEl.textContent = "PERFORMANCE IN PROGRESS · 演練進行中";
+      statusEl.textContent = "PERFORMANCE IN PROGRESS";
     } else if (calc.submittedCount >= pmState.judgeCount) {
-      statusEl.textContent = "ALL JUDGES SUBMITTED · 全體裁判已送出分數";
+      statusEl.textContent = "ALL JUDGES SUBMITTED";
     } else {
-      statusEl.textContent = `JUDGES SCORING · 裁判評分進度 (${calc.submittedCount} / ${pmState.judgeCount})`;
+      statusEl.textContent = `JUDGES SCORING (${calc.submittedCount} / ${pmState.judgeCount})`;
     }
 
     const lamps = document.getElementById("sb-judge-lamps");
@@ -1218,7 +1227,7 @@ function renderScoreboardDOM() {
     document.getElementById("sb-overlay-division").textContent = pmState.division || "";
     const tbody = document.getElementById("sb-ranking-tbody");
     if (!pmState.rankings || pmState.rankings.length === 0) {
-      tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;color:#64748b;padding:4vh;">尚無成績紀錄</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:#64748b;padding:4vh;">NO SCORES RECORDED</td></tr>`;
     } else {
       tbody.innerHTML = pmState.rankings.slice(0, 10).map((r, idx) => `
         <tr class="top-${idx + 1}">
@@ -1227,7 +1236,6 @@ function renderScoreboardDOM() {
           <td style="color:#cbd5e1;">${escapeHtml(r.team || "-")}</td>
           <td class="col-num">${r.p1 ? r.p1.final.toFixed(2) : "--"}</td>
           <td class="col-num">${r.p2 ? r.p2.final.toFixed(2) : "--"}</td>
-          <td class="col-num" style="color:#fde68a;">${r.avgPres.toFixed(2)}</td>
           <td class="col-num col-final">${r.finalScore.toFixed(2)}</td>
         </tr>
       `).join("");
@@ -1241,22 +1249,20 @@ function renderScoreboardDOM() {
     const bSum = computeTwoPoomsaeSummary(b.p1, b.p2);
     const rSum = computeTwoPoomsaeSummary(r.p1, r.p2);
 
-    document.getElementById("sb-pk-blue-name").textContent = b.name || "青方選手";
+    document.getElementById("sb-pk-blue-name").textContent = b.name || "CHONG";
     document.getElementById("sb-pk-blue-team").textContent = b.team || "";
     document.getElementById("sb-pk-blue-score").textContent = bSum ? bSum.finalScore.toFixed(2) : "--";
     document.getElementById("sb-pk-blue-details").innerHTML = `
       <span>P1: ${b.p1 ? b.p1.final.toFixed(2) : "--"}</span>
       <span>P2: ${b.p2 ? b.p2.final.toFixed(2) : "--"}</span>
-      <span>表現力: ${bSum ? bSum.avgPres.toFixed(2) : "--"}</span>
     `;
 
-    document.getElementById("sb-pk-red-name").textContent = r.name || "紅方選手";
+    document.getElementById("sb-pk-red-name").textContent = r.name || "HONG";
     document.getElementById("sb-pk-red-team").textContent = r.team || "";
     document.getElementById("sb-pk-red-score").textContent = rSum ? rSum.finalScore.toFixed(2) : "--";
     document.getElementById("sb-pk-red-details").innerHTML = `
       <span>P1: ${r.p1 ? r.p1.final.toFixed(2) : "--"}</span>
       <span>P2: ${r.p2 ? r.p2.final.toFixed(2) : "--"}</span>
-      <span>表現力: ${rSum ? rSum.avgPres.toFixed(2) : "--"}</span>
     `;
 
     const bCard = document.getElementById("sb-pk-blue-card");
@@ -1271,15 +1277,15 @@ function renderScoreboardDOM() {
       if (cmp < 0) {
         bCard.classList.add("winner");
         reasonEl.textContent = Math.abs(bSum.finalScore - rSum.finalScore) <= 0.0005
-          ? "⚖️ 同分依 WT 規則判定：青方表現力 / 總分較高獲勝！"
-          : `🏆 青方 (${b.name || "CHONG"}) 獲勝！`;
+          ? "WINNER: CHONG (TIE-BREAKER)"
+          : `WINNER: ${b.name || "CHONG"}`;
       } else if (cmp > 0) {
         rCard.classList.add("winner");
         reasonEl.textContent = Math.abs(bSum.finalScore - rSum.finalScore) <= 0.0005
-          ? "⚖️ 同分依 WT 規則判定：紅方表現力 / 總分較高獲勝！"
-          : `🏆 紅方 (${r.name || "HONG"}) 獲勝！`;
+          ? "WINNER: HONG (TIE-BREAKER)"
+          : `WINNER: ${r.name || "HONG"}`;
       } else {
-        reasonEl.textContent = "⚖️ 雙方完全平手（需加賽決定勝負）";
+        reasonEl.textContent = "DRAW";
       }
     }
   }
