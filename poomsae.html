@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>跆拳道品勢電子計分系統 - WT Poomsae Scoring System</title>
+  <link rel="stylesheet" href="poomsae.css">
+</head>
+<body>
+
+  <!-- ==========================================================================
+       1. LAUNCHER VIEW (#launcher)
+       ========================================================================== -->
+  <div id="view-launcher" class="launcher-container">
+    <div class="launcher-card">
+      <div class="launcher-tag">WORLD TAEKWONDO RECOGNIZED POOMSAE</div>
+      <h1 class="launcher-title">跆拳道品勢電子計分系統</h1>
+      <p class="launcher-subtitle">
+        符合 WT 公認品勢規則（準確度 4.0 + 表現力 6.0 = 滿分 10.0）<br>
+        支援 3 / 5 / 7 位手機無線裁判評分、自動去高低分、排名榜與青紅 PK 淘汰制
+      </p>
+
+      <div class="launcher-options">
+        <a href="#split" class="launcher-btn">
+          <div class="launcher-btn-icon">🖥️</div>
+          <div class="launcher-btn-text">
+            <h3>雙螢幕分割模式 (Split Screen)</h3>
+            <p>同一視窗左邊操作「品勢主控台」、右邊即時預覽「大螢幕計分板」（最適合單電腦測試與練習）。</p>
+          </div>
+        </a>
+
+        <a href="#" id="btn-pm-launch-dual" class="launcher-btn">
+          <div class="launcher-btn-icon">📺</div>
+          <div class="launcher-btn-text">
+            <h3>雙視窗投影模式 (Dual Window)</h3>
+            <p>獨立彈出大螢幕投影計分板（拖曳至投影機/外接螢幕），本視窗作為主控台操作。</p>
+          </div>
+        </a>
+
+        <a href="#scoreboard" class="launcher-btn">
+          <div class="launcher-btn-icon">🏆</div>
+          <div class="launcher-btn-text">
+            <h3>純品勢計分板顯示 (Scoreboard Only)</h3>
+            <p>僅開啟高畫質品勢大螢幕投影畫面，與主控台即時同步。</p>
+          </div>
+        </a>
+      </div>
+
+      <div class="launcher-footer-links">
+        <a href="poomsae-judge.html" target="_blank" class="launcher-mini-link">📱 預覽手機裁判介面</a>
+        <a href="index.html" class="launcher-mini-link">⚔️ 返回對打計分系統 (Kyorugi)</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==========================================================================
+       2. SPLIT SCREEN VIEW (#split)
+       ========================================================================== -->
+  <div id="view-split" class="split-wrapper" style="display: none;">
+    <iframe src="poomsae.html#control" class="split-pane split-left" title="Poomsae Operator Console"></iframe>
+    <iframe src="poomsae.html#scoreboard" class="split-pane split-right" title="Poomsae Public Scoreboard"></iframe>
+  </div>
+
+  <!-- ==========================================================================
+       3. OPERATOR CONTROL PANEL (#control)
+       ========================================================================== -->
+  <div id="view-control" class="control-wrapper" style="display: none;">
+
+    <!-- LEFT COLUMN: Match Settings & Mobile Judge QR -->
+    <aside class="ctrl-col ctrl-left">
+      <div class="panel-heading">
+        <h2>🥋 品勢賽事設定</h2>
+        <a href="poomsae.html" class="badge-pill" style="text-decoration:none;">首頁</a>
+      </div>
+
+      <div class="ctrl-card">
+        <div class="ctrl-card-title">賽制與裁判編制</div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="cfg-mode">比賽模式</label>
+            <select id="cfg-mode">
+              <option value="cutoff">排名制 (Cut-off)</option>
+              <option value="pk">青紅 PK 淘汰制</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="cfg-judge-count">裁判人數</label>
+            <select id="cfg-judge-count">
+              <option value="3">3 位裁判 (全平均)</option>
+              <option value="5" selected>5 位裁判 (去高低取3)</option>
+              <option value="7">7 位裁判 (去高低取5)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="cfg-match-id">場次編號</label>
+            <input type="text" id="cfg-match-id" placeholder="例: P101" value="P101">
+          </div>
+          <div class="form-group">
+            <label for="cfg-division">比賽組別</label>
+            <input type="text" id="cfg-division" placeholder="例: 男子個人黑帶組" value="個人公認品勢組">
+          </div>
+        </div>
+      </div>
+
+      <div class="ctrl-card">
+        <div class="ctrl-card-title">上場選手與演練品勢</div>
+        <div class="form-group">
+          <label>出賽角位 (青 / 紅)</label>
+          <div class="corner-toggle-group">
+            <button type="button" id="btn-corner-blue" class="btn-corner blue active">🟦 青方 (CHONG)</button>
+            <button type="button" id="btn-corner-red" class="btn-corner red">🟥 紅方 (HONG)</button>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="cfg-athlete-name">選手姓名 / 隊名</label>
+            <input type="text" id="cfg-athlete-name" placeholder="請輸入選手姓名" value="">
+          </div>
+          <div class="form-group">
+            <label for="cfg-athlete-team">所屬單位 / 學校</label>
+            <input type="text" id="cfg-athlete-team" placeholder="所屬單位" value="">
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="cfg-poomsae-index">品勢順序</label>
+            <select id="cfg-poomsae-index">
+              <option value="1">第 1 品勢</option>
+              <option value="2">第 2 品勢</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="cfg-poomsae-select">指定公認品勢</label>
+            <select id="cfg-poomsae-select">
+              <option value="太極一章 (Taegeuk 1)">太極一章 (Taegeuk 1)</option>
+              <option value="太極二章 (Taegeuk 2)">太極二章 (Taegeuk 2)</option>
+              <option value="太極三章 (Taegeuk 3)">太極三章 (Taegeuk 3)</option>
+              <option value="太極四章 (Taegeuk 4)">太極四章 (Taegeuk 4)</option>
+              <option value="太極五章 (Taegeuk 5)">太極五章 (Taegeuk 5)</option>
+              <option value="太極六章 (Taegeuk 6)">太極六章 (Taegeuk 6)</option>
+              <option value="太極七章 (Taegeuk 7)">太極七章 (Taegeuk 7)</option>
+              <option value="太極八章 (Taegeuk 8)">太極八章 (Taegeuk 8)</option>
+              <option value="高麗 (Koryo)" selected>高麗 (Koryo)</option>
+              <option value="金剛 (Keumgang)">金剛 (Keumgang)</option>
+              <option value="太白 (Taebaek)">太白 (Taebaek)</option>
+              <option value="平原 (Pyongwon)">平原 (Pyongwon)</option>
+              <option value="十進 (Sipjin)">十進 (Sipjin)</option>
+              <option value="地跆 (Jitae)">地跆 (Jitae)</option>
+              <option value="天拳 (Cheonkwon)">天拳 (Cheonkwon)</option>
+              <option value="漢水 (Hansu)">漢水 (Hansu)</option>
+              <option value="一如 (Ilyeo)">一如 (Ilyeo)</option>
+              <option value="CUSTOM">自訂品勢名稱...</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group" id="custom-poomsae-group" style="display: none;">
+          <label for="cfg-poomsae-custom">自訂品勢名稱</label>
+          <input type="text" id="cfg-poomsae-custom" placeholder="輸入自訂品勢名稱">
+        </div>
+
+        <button type="button" id="btn-apply-athlete" class="btn btn-primary btn-full" style="margin-top:4px;">
+          ✓ 套用設定並同步大螢幕
+        </button>
+      </div>
+
+      <!-- Mobile Judge QR Pairing Card -->
+      <div class="ctrl-card qr-card">
+        <div class="ctrl-card-title" style="justify-content:center;">📱 手機裁判掃碼評分</div>
+        <div id="pm-qr-status" class="qr-status">正在偵測伺服器網址...</div>
+        <div id="pm-qrcode-container" style="display:none;"></div>
+        <div id="pm-qr-url" class="qr-url"></div>
+        <a href="poomsae-judge.html" target="_blank" class="btn btn-secondary btn-sm btn-full" style="margin-top:8px; text-decoration:none;">
+          🔗 在新分頁開啟裁判手機畫面
+        </a>
+      </div>
+    </aside>
+
+    <!-- CENTER COLUMN: Timer, Deductions, Live Judge Matrix & Workflow -->
+    <main class="ctrl-col ctrl-center">
+      <div class="panel-heading">
+        <h2>主裁判控制面板</h2>
+        <span id="ctrl-session-badge" class="badge-pill">評分中 (未亮分)</span>
+      </div>
+
+      <!-- Timer Control Card -->
+      <div class="ctrl-card timer-bar-card">
+        <div>
+          <div id="ctrl-timer-val" class="ctrl-timer-display">0:00</div>
+          <div id="ctrl-timer-hint" class="ctrl-timer-sub">WT 公認品勢演練時限：30 秒 ~ 90 秒 (1:30)</div>
+        </div>
+        <div class="timer-controls">
+          <button type="button" id="btn-timer-toggle" class="btn btn-gold">▶ 開始計時 (Space)</button>
+          <button type="button" id="btn-timer-reset" class="btn btn-secondary">↺ 歸零 (R)</button>
+          <button type="button" id="btn-sound-chime" class="btn btn-secondary" title="播放亮分音效">🔔 亮分音</button>
+        </div>
+      </div>
+
+      <!-- Main Workflow 4 Steps -->
+      <div class="ctrl-card">
+        <div class="ctrl-card-title">
+          <span>賽場計分流程</span>
+          <span style="font-size:0.7rem;color:#94a3b8;">步驟：開放評分 ➔ 公布亮分 ➔ 登錄成績</span>
+        </div>
+        <div class="workflow-grid">
+          <button type="button" id="btn-unlock-next" class="btn btn-primary workflow-btn">
+            🔄 開放評分 / 重置裁判
+          </button>
+          <button type="button" id="btn-reveal-score" class="btn btn-gold workflow-btn">
+            ✨ 公布成績並亮分 (Enter)
+          </button>
+          <button type="button" id="btn-record-score" class="btn btn-emerald workflow-btn">
+            💾 登錄成績至榜單 / PK
+          </button>
+          <button type="button" id="btn-toggle-overlay" class="btn btn-secondary workflow-btn">
+            🏆 切換顯示排行榜 / PK結果
+          </button>
+        </div>
+      </div>
+
+      <!-- Special Deductions Bar -->
+      <div class="ctrl-card deduction-bar">
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span style="font-size:0.82rem;font-weight:800;color:#fca5a5;">⚠️ 主審特殊扣分</span>
+          <span id="ctrl-deduction-val" class="deduction-val-badge">-0.00</span>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button type="button" id="btn-deduct-03" class="btn btn-danger btn-sm">+ 扣 0.3 (逾時/踩線/重來)</button>
+          <button type="button" id="btn-deduct-minus03" class="btn btn-secondary btn-sm">- 減回 0.3</button>
+          <button type="button" id="btn-deduct-clear" class="btn btn-secondary btn-sm">清除扣分</button>
+        </div>
+      </div>
+
+      <!-- Live Judges Matrix Card -->
+      <div class="ctrl-card" style="flex:1; display:flex; flex-direction:column;">
+        <div class="ctrl-card-title">
+          <span>裁判席即時狀態 (<span id="ctrl-submitted-count">0/5</span> 已送出)</span>
+          <div style="display:flex;gap:6px;">
+            <button type="button" id="btn-simulate-judges" class="btn btn-secondary btn-sm" title="自動產生模擬裁判分數，方便單機快速測試">🎲 模擬裁判給分</button>
+          </div>
+        </div>
+        <div id="ctrl-judges-grid" class="judges-grid">
+          <!-- Dynamically generated J1 ~ J5/J7 cards -->
+        </div>
+      </div>
+    </main>
+
+    <!-- RIGHT COLUMN: Calculated Preview, 2-Poomsae Slots, Ranking/PK & Log -->
+    <aside class="ctrl-col ctrl-right">
+      <div class="panel-heading">
+        <h2>📊 即時分數與排名</h2>
+        <button type="button" id="btn-next-athlete" class="btn btn-secondary btn-sm">下一位選手</button>
+      </div>
+
+      <!-- Calculated Final Score Preview -->
+      <div class="score-preview-box">
+        <div style="font-size:0.75rem;font-weight:800;color:#fde68a;letter-spacing:1px;">本套品勢計算結果 (TOTAL)</div>
+        <div id="preview-total" class="preview-total">0.00</div>
+        <div class="preview-subs">
+          <div class="preview-sub-card">
+            <div class="preview-sub-label">準確度 (4.00)</div>
+            <div id="preview-acc" class="preview-sub-val" style="color:#38bdf8;">0.00</div>
+          </div>
+          <div class="preview-sub-card">
+            <div class="preview-sub-label">表現力 (6.00)</div>
+            <div id="preview-pres" class="preview-sub-val" style="color:#fbbf24;">0.00</div>
+          </div>
+        </div>
+
+        <!-- 2-Poomsae Running Tracker for Current Athlete -->
+        <div class="two-poomsae-box">
+          <div id="slot-p1" class="pm-mini-slot active-slot">
+            <div class="pm-mini-label">第 1 品勢</div>
+            <div id="val-slot-p1" class="pm-mini-val">--</div>
+          </div>
+          <div id="slot-p2" class="pm-mini-slot">
+            <div class="pm-mini-label">第 2 品勢</div>
+            <div id="val-slot-p2" class="pm-mini-val">--</div>
+          </div>
+          <div class="pm-mini-slot" style="border-color:rgba(16,185,129,0.5);">
+            <div class="pm-mini-label">兩套平均</div>
+            <div id="val-slot-avg" class="pm-mini-val" style="color:#34d399;">--</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- PK Showdown Panel (Visible in PK mode) -->
+      <div id="ctrl-pk-panel" class="ctrl-card" style="display:none;">
+        <div class="ctrl-card-title">
+          <span>⚔️ 青紅 PK 對決記分</span>
+          <button type="button" id="btn-clear-pk" class="btn btn-secondary btn-sm">清空本場 PK</button>
+        </div>
+        <div class="pk-mini-grid">
+          <div class="pk-mini-side blue">
+            <div style="font-size:0.74rem;font-weight:800;color:#93c5fd;" id="ctrl-pk-blue-name">青方 (待登錄)</div>
+            <div class="pk-mini-score" id="ctrl-pk-blue-score">--</div>
+            <div style="font-size:0.68rem;color:#94a3b8;" id="ctrl-pk-blue-sub">P1: -- | P2: --</div>
+          </div>
+          <div class="pk-mini-side red">
+            <div style="font-size:0.74rem;font-weight:800;color:#fca5a5;" id="ctrl-pk-red-name">紅方 (待登錄)</div>
+            <div class="pk-mini-score" id="ctrl-pk-red-score">--</div>
+            <div style="font-size:0.68rem;color:#94a3b8;" id="ctrl-pk-red-sub">P1: -- | P2: --</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Ranking Board Panel (Visible in Cut-off mode) -->
+      <div id="ctrl-ranking-panel" class="ctrl-card" style="flex:1; display:flex; flex-direction:column;">
+        <div class="ctrl-card-title">
+          <span>🏆 即時排名榜 (<span id="ctrl-rank-count">0</span>)</span>
+          <button type="button" id="btn-clear-ranking" class="btn btn-secondary btn-sm">清空榜單</button>
+        </div>
+        <div id="ctrl-ranking-list" class="ranking-list">
+          <div style="text-align:center;color:#64748b;font-size:0.78rem;padding:18px 0;">尚無登錄成績</div>
+        </div>
+      </div>
+
+      <!-- System Log -->
+      <div class="ctrl-card">
+        <div class="ctrl-card-title">系統操作紀錄</div>
+        <div id="ctrl-log" class="event-log"></div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- ==========================================================================
+       4. PUBLIC SCOREBOARD VIEW (#scoreboard)
+       ========================================================================== -->
+  <div id="view-scoreboard" class="scoreboard-wrapper" style="display: none;">
+    <!-- Top Header -->
+    <header class="sb-header">
+      <div class="sb-header-left">
+        <span class="sb-wt-badge">WT POOMSAE</span>
+        <span id="sb-division" class="sb-division">個人公認品勢組</span>
+      </div>
+      <div class="sb-header-right">
+        <span id="sb-poomsae-pill" class="sb-poomsae-pill">第 1 品勢 · 高麗 (Koryo)</span>
+        <span id="sb-match-num" class="sb-match-num">MATCH P101</span>
+      </div>
+    </header>
+
+    <!-- Competitor Banner -->
+    <section id="sb-athlete-bar" class="sb-athlete-bar">
+      <div class="sb-athlete-info">
+        <div id="sb-corner-tag" class="sb-corner-tag">CHONG · 青方</div>
+        <div id="sb-athlete-name" class="sb-athlete-name">等待選手上場</div>
+        <div id="sb-athlete-team" class="sb-athlete-team"></div>
+      </div>
+      <div id="sb-round-summary" class="sb-round-summary">
+        <div class="sb-round-chip">
+          <div class="sb-round-chip-label">POOMSAE 1</div>
+          <div id="sb-chip-p1" class="sb-round-chip-val">--</div>
+        </div>
+        <div class="sb-round-chip">
+          <div class="sb-round-chip-label">POOMSAE 2</div>
+          <div id="sb-chip-p2" class="sb-round-chip-val">--</div>
+        </div>
+        <div class="sb-round-chip avg-chip">
+          <div class="sb-round-chip-label">AVERAGE</div>
+          <div id="sb-chip-avg" class="sb-round-chip-val">--</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Main Stage -->
+    <main class="sb-stage">
+      <!-- Live Performance / Judge Submission Lamps Stage -->
+      <div id="sb-live-stage" class="sb-live-stage">
+        <div id="sb-live-status" class="sb-live-status-text">PERFORMANCE &amp; SCORING IN PROGRESS</div>
+        <div id="sb-big-timer" class="sb-big-timer">0:00</div>
+        <div id="sb-judge-lamps" class="sb-judge-lamps">
+          <!-- J1..J5/J7 lamps -->
+        </div>
+      </div>
+
+      <!-- Score Reveal Stage -->
+      <div id="sb-reveal-stage" class="sb-reveal-stage">
+        <div class="sb-reveal-top">
+          <div class="sb-subscore-card acc">
+            <div class="sb-sub-title">ACCURACY 準確度</div>
+            <div id="sb-rev-acc" class="sb-sub-num">0.00</div>
+            <div class="sb-sub-max">MAX 4.00</div>
+          </div>
+
+          <div class="sb-total-hero">
+            <div class="sb-total-label">TOTAL SCORE</div>
+            <div id="sb-rev-total" class="sb-total-number">0.00</div>
+            <div id="sb-rev-deduct" class="sb-deduct-pill">DEDUCTION -0.30</div>
+          </div>
+
+          <div class="sb-subscore-card pres">
+            <div class="sb-sub-title">PRESENTATION 表現力</div>
+            <div id="sb-rev-pres" class="sb-sub-num">0.00</div>
+            <div class="sb-sub-max">MAX 6.00</div>
+          </div>
+        </div>
+
+        <!-- Judge Matrix -->
+        <div id="sb-matrix" class="sb-matrix">
+          <!-- J1..J5/J7 score cards with HIGH/LOW strikethrough -->
+        </div>
+      </div>
+    </main>
+
+    <!-- Overlay A: Cut-off Ranking Leaderboard -->
+    <div id="sb-overlay-ranking" class="sb-overlay">
+      <div class="sb-overlay-header">
+        <div class="sb-overlay-title">🏆 RANKING · 即時成績排名榜</div>
+        <div id="sb-overlay-division" style="font-size:1.4rem;font-weight:800;color:#cbd5e1;"></div>
+      </div>
+      <table class="sb-ranking-table">
+        <thead>
+          <tr>
+            <th style="width:90px;">名次</th>
+            <th>選手姓名</th>
+            <th>所屬單位</th>
+            <th class="col-num">第 1 品勢</th>
+            <th class="col-num">第 2 品勢</th>
+            <th class="col-num">表現力</th>
+            <th class="col-num">最終總分</th>
+          </tr>
+        </thead>
+        <tbody id="sb-ranking-tbody"></tbody>
+      </table>
+    </div>
+
+    <!-- Overlay B: PK Head-to-Head Showdown Result -->
+    <div id="sb-overlay-pk" class="sb-overlay">
+      <div class="sb-overlay-header">
+        <div class="sb-overlay-title">⚔️ MATCH RESULT · 青紅對決結果</div>
+        <div id="sb-overlay-pk-div" style="font-size:1.4rem;font-weight:800;color:#cbd5e1;"></div>
+      </div>
+      <div class="sb-pk-grid">
+        <div id="sb-pk-blue-card" class="sb-pk-card blue">
+          <div class="sb-pk-winner-badge">🏆 WINNER 獲勝</div>
+          <div>
+            <div id="sb-pk-blue-name" class="sb-pk-name">青方選手</div>
+            <div id="sb-pk-blue-team" class="sb-pk-team"></div>
+          </div>
+          <div id="sb-pk-blue-score" class="sb-pk-big-score">--</div>
+          <div id="sb-pk-blue-details" class="sb-pk-details"></div>
+        </div>
+
+        <div id="sb-pk-red-card" class="sb-pk-card red">
+          <div class="sb-pk-winner-badge">🏆 WINNER 獲勝</div>
+          <div>
+            <div id="sb-pk-red-name" class="sb-pk-name">紅方選手</div>
+            <div id="sb-pk-red-team" class="sb-pk-team"></div>
+          </div>
+          <div id="sb-pk-red-score" class="sb-pk-big-score">--</div>
+          <div id="sb-pk-red-details" class="sb-pk-details"></div>
+        </div>
+      </div>
+      <div id="sb-pk-reason" class="sb-pk-reason"></div>
+    </div>
+  </div>
+
+  <script src="qrcode.min.js"></script>
+  <script src="poomsae.js"></script>
+</body>
+</html>

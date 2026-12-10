@@ -1,0 +1,1469 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>品勢裁判評分端 - WT Poomsae Judge</title>
+  <style>
+    :root {
+      --bg-dark: #0b1120;
+      --card-bg: #162033;
+      --card-border: #293852;
+      --amber: #f59e0b;
+      --amber-dark: #b45309;
+      --red: #ef4444;
+      --red-dark: #b91c1c;
+      --blue: #2563eb;
+      --emerald: #10b981;
+      --emerald-dark: #059669;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    html, body {
+      touch-action: manipulation;
+      overscroll-behavior: none;
+      height: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ================= SETUP SCREEN ================= */
+    .setup-screen {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      flex: 1;
+      padding: 18px 16px;
+      overflow-y: auto;
+      text-align: center;
+    }
+
+    .setup-badge {
+      display: inline-block;
+      background: rgba(245, 158, 11, 0.18);
+      border: 1px solid rgba(251, 191, 36, 0.5);
+      color: #fde68a;
+      font-size: 0.78rem;
+      font-weight: 800;
+      padding: 4px 12px;
+      border-radius: 99px;
+      letter-spacing: 1px;
+      margin-bottom: 10px;
+    }
+
+    .setup-title {
+      font-size: 1.7rem;
+      font-weight: 900;
+      color: #ffffff;
+      margin-bottom: 6px;
+    }
+
+    .setup-subtitle {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      margin-bottom: 18px;
+      line-height: 1.4;
+    }
+
+    .judge-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      width: 100%;
+      max-width: 360px;
+    }
+
+    .btn-judge-seat {
+      background: var(--card-bg);
+      border: 2px solid var(--card-border);
+      color: var(--text-main);
+      padding: 16px 10px;
+      border-radius: 12px;
+      font-size: 1.05rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .btn-judge-seat.active-seat {
+      border-color: #38bdf8;
+    }
+
+    .btn-judge-seat.inactive-seat {
+      opacity: 0.48;
+      border-style: dashed;
+    }
+
+    .btn-judge-seat:active {
+      transform: scale(0.95);
+      background: #1e293b;
+      border-color: #fbbf24;
+    }
+
+    .seat-sub {
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .btn-judge-seat.span-2 {
+      grid-column: span 2;
+    }
+
+    .setup-test-box {
+      margin-top: 18px;
+      width: 100%;
+      max-width: 360px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .btn-test-haptic {
+      width: 100%;
+      background: #162033;
+      border: 1.5px dashed #38bdf8;
+      color: #38bdf8;
+      font-size: 0.9rem;
+      font-weight: 800;
+      padding: 12px;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+
+    .btn-test-haptic:active {
+      background: #0284c7;
+      color: #fff;
+      transform: scale(0.97);
+    }
+
+    .haptic-msg {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      line-height: 1.4;
+      min-height: 20px;
+    }
+
+    /* ================= SCORING SCREEN ================= */
+    .scoring-screen {
+      display: none;
+      flex-direction: column;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    /* Top Header */
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 10px 6px;
+      background: #0f172a;
+      border-bottom: 1px solid #1e293b;
+      flex-shrink: 0;
+    }
+
+    .top-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .judge-pill {
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+      color: #0b1120;
+      font-weight: 900;
+      font-size: 0.85rem;
+      padding: 4px 10px;
+      border-radius: 99px;
+      letter-spacing: 0.5px;
+    }
+
+    .conn-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #10b981;
+      box-shadow: 0 0 8px #10b981;
+    }
+
+    .conn-dot.offline {
+      background: #ef4444;
+      box-shadow: 0 0 8px #ef4444;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .pill-toggle {
+      background: #1e293b;
+      border: 1px solid #334155;
+      color: #94a3b8;
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 4px 8px;
+      border-radius: 99px;
+      cursor: pointer;
+    }
+
+    .pill-toggle.on {
+      background: rgba(16, 185, 129, 0.16);
+      border-color: #10b981;
+      color: #6ee7b7;
+    }
+
+    .btn-role-change {
+      background: transparent;
+      border: 1px solid #334155;
+      color: #cbd5e1;
+      font-size: 0.72rem;
+      padding: 4px 8px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    /* Athlete Info Banner */
+    .athlete-banner {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 12px;
+      background: #131d31;
+      border-bottom: 1px solid #23324d;
+      border-left: 5px solid #3b82f6;
+      flex-shrink: 0;
+    }
+
+    .athlete-banner.corner-red {
+      border-left-color: #ef4444;
+    }
+
+    .athlete-banner.corner-blue {
+      border-left-color: #3b82f6;
+    }
+
+    .athlete-name-row {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .athlete-name {
+      font-size: 1.02rem;
+      font-weight: 800;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .athlete-sub {
+      font-size: 0.75rem;
+      color: #94a3b8;
+    }
+
+    .poomsae-tag {
+      text-align: right;
+      flex-shrink: 0;
+      margin-left: 8px;
+    }
+
+    .poomsae-name {
+      font-size: 0.9rem;
+      font-weight: 800;
+      color: #fbbf24;
+    }
+
+    .poomsae-round {
+      font-size: 0.72rem;
+      color: #cbd5e1;
+    }
+
+    /* Mode Tabs */
+    .tab-bar {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      padding: 8px 10px 6px;
+      background: var(--bg-dark);
+      flex-shrink: 0;
+    }
+
+    .tab-btn {
+      background: #162033;
+      border: 1.5px solid #293852;
+      color: #94a3b8;
+      padding: 9px 6px;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+    }
+
+    .tab-btn.active {
+      background: #1e293b;
+      border-color: #fbbf24;
+      color: #ffffff;
+      box-shadow: 0 0 12px rgba(245, 158, 11, 0.2);
+    }
+
+    .tab-score-badge {
+      background: rgba(255, 255, 255, 0.1);
+      padding: 2px 7px;
+      border-radius: 6px;
+      font-size: 0.82rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .tab-btn.active .tab-score-badge {
+      background: #f59e0b;
+      color: #0b1120;
+    }
+
+    /* ================= TAB 1: ACCURACY ================= */
+    .tab-panel {
+      display: none;
+      flex: 1;
+      flex-direction: column;
+      padding: 6px 10px 10px;
+      overflow-y: auto;
+      min-height: 0;
+    }
+
+    .tab-panel.active {
+      display: flex;
+    }
+
+    .acc-hero {
+      background: #162033;
+      border: 1px solid #293852;
+      border-radius: 14px;
+      padding: 10px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      flex-shrink: 0;
+    }
+
+    .acc-hero-left {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .acc-label {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #94a3b8;
+      letter-spacing: 0.5px;
+    }
+
+    .acc-counts {
+      display: flex;
+      gap: 8px;
+      margin-top: 2px;
+    }
+
+    .count-chip {
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: rgba(255,255,255,0.06);
+    }
+
+    .count-chip.minor { color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.4); }
+    .count-chip.major { color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.4); }
+
+    .acc-score-big {
+      font-size: 2.8rem;
+      font-weight: 900;
+      color: #38bdf8;
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+    }
+
+    .acc-score-max {
+      font-size: 0.9rem;
+      color: #64748b;
+      font-weight: 700;
+    }
+
+    /* Giant Deduction Buttons */
+    .deduct-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      flex: 1;
+      min-height: 180px;
+      margin-bottom: 10px;
+    }
+
+    .btn-deduct {
+      border-radius: 18px;
+      border: 3px solid transparent;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      padding: 14px 10px;
+      cursor: pointer;
+      color: #ffffff;
+      position: relative;
+      transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.08s ease;
+    }
+
+    .btn-deduct.minor {
+      background: linear-gradient(160deg, #f59e0b 0%, #b45309 100%);
+      border-color: #fde68a;
+      box-shadow: 0 8px 20px rgba(245, 158, 11, 0.28);
+    }
+
+    .btn-deduct.major {
+      background: linear-gradient(160deg, #ef4444 0%, #991b1b 100%);
+      border-color: #fecaca;
+      box-shadow: 0 8px 20px rgba(239, 68, 68, 0.3);
+    }
+
+    .btn-deduct.pressed {
+      transform: scale(0.94);
+      filter: brightness(1.18);
+    }
+
+    .btn-deduct.minor.pressed {
+      box-shadow: 0 0 28px rgba(251, 191, 36, 0.9);
+    }
+
+    .btn-deduct.major.pressed {
+      box-shadow: 0 0 28px rgba(248, 113, 113, 0.95);
+    }
+
+    .deduct-val {
+      font-size: 3.1rem;
+      font-weight: 900;
+      line-height: 1;
+      margin-bottom: 6px;
+      text-shadow: 0 3px 8px rgba(0, 0, 0, 0.35);
+    }
+
+    .deduct-title {
+      font-size: 1.15rem;
+      font-weight: 900;
+      margin-bottom: 6px;
+    }
+
+    .deduct-hint {
+      font-size: 0.74rem;
+      line-height: 1.35;
+      color: rgba(255, 255, 255, 0.88);
+      font-weight: 600;
+    }
+
+    .acc-tools-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 8px;
+      flex-shrink: 0;
+    }
+
+    .btn-tool {
+      background: #1e293b;
+      border: 1.5px solid #334155;
+      color: #e2e8f0;
+      padding: 12px 8px;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .btn-tool:active {
+      transform: scale(0.96);
+      background: #334155;
+    }
+
+    .btn-tool:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .btn-next-step {
+      width: 100%;
+      background: linear-gradient(135deg, #2563eb, #1d4ed8);
+      border: 1.5px solid #60a5fa;
+      color: #ffffff;
+      padding: 14px;
+      border-radius: 12px;
+      font-size: 1rem;
+      font-weight: 900;
+      cursor: pointer;
+      flex-shrink: 0;
+      letter-spacing: 0.5px;
+    }
+
+    .btn-next-step:active {
+      transform: scale(0.97);
+    }
+
+    /* ================= TAB 2: PRESENTATION ================= */
+    .pres-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      flex: 1;
+      overflow-y: auto;
+      padding-bottom: 8px;
+    }
+
+    .pres-card {
+      background: #162033;
+      border: 1px solid #293852;
+      border-radius: 14px;
+      padding: 11px 12px;
+    }
+
+    .pres-card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 4px;
+    }
+
+    .pres-title {
+      font-size: 0.95rem;
+      font-weight: 800;
+      color: #f8fafc;
+    }
+
+    .pres-val {
+      font-size: 1.45rem;
+      font-weight: 900;
+      color: #fbbf24;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .pres-desc {
+      font-size: 0.72rem;
+      color: #94a3b8;
+      margin-bottom: 8px;
+    }
+
+    .pres-control-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .btn-step {
+      width: 44px;
+      height: 38px;
+      border-radius: 10px;
+      background: #23324d;
+      border: 1.5px solid #3b4f73;
+      color: #ffffff;
+      font-size: 1.05rem;
+      font-weight: 900;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .btn-step:active {
+      transform: scale(0.93);
+      background: #3b82f6;
+    }
+
+    .pres-slider {
+      flex: 1;
+      height: 8px;
+      accent-color: #f59e0b;
+      cursor: pointer;
+    }
+
+    .preset-row {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 5px;
+    }
+
+    .btn-preset {
+      background: #0f172a;
+      border: 1px solid #334155;
+      color: #cbd5e1;
+      padding: 6px 2px;
+      border-radius: 8px;
+      font-size: 0.76rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .btn-preset.selected {
+      background: #f59e0b;
+      border-color: #fde68a;
+      color: #0b1120;
+    }
+
+    .btn-preset:active {
+      transform: scale(0.94);
+    }
+
+    /* Sticky Submit Footer */
+    .submit-footer {
+      background: #0f172a;
+      border-top: 1px solid #293852;
+      padding: 10px;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .summary-strip {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.85rem;
+      color: #cbd5e1;
+      padding: 0 4px;
+    }
+
+    .summary-total {
+      font-size: 1.3rem;
+      font-weight: 900;
+      color: #34d399;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .btn-submit {
+      width: 100%;
+      background: linear-gradient(135deg, #10b981, #059669);
+      border: 2px solid #6ee7b7;
+      color: #ffffff;
+      padding: 14px;
+      border-radius: 12px;
+      font-size: 1.08rem;
+      font-weight: 900;
+      cursor: pointer;
+      letter-spacing: 0.5px;
+      box-shadow: 0 6px 18px rgba(16, 185, 129, 0.32);
+    }
+
+    .btn-submit:active {
+      transform: scale(0.97);
+    }
+
+    /* ================= SUBMITTED LOCK OVERLAY ================= */
+    .locked-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(11, 17, 32, 0.94);
+      backdrop-filter: blur(8px);
+      z-index: 50;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 24px;
+      text-align: center;
+    }
+
+    .locked-overlay.show {
+      display: flex;
+    }
+
+    .locked-card {
+      background: #162033;
+      border: 2px solid #10b981;
+      border-radius: 18px;
+      padding: 24px 20px;
+      width: 100%;
+      max-width: 350px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.5);
+    }
+
+    .locked-icon {
+      font-size: 3rem;
+      margin-bottom: 8px;
+    }
+
+    .locked-title {
+      font-size: 1.35rem;
+      font-weight: 900;
+      color: #34d399;
+      margin-bottom: 4px;
+    }
+
+    .locked-sub {
+      font-size: 0.84rem;
+      color: #94a3b8;
+      margin-bottom: 16px;
+      line-height: 1.4;
+    }
+
+    .locked-scores {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+
+    .locked-box {
+      background: #0f172a;
+      border: 1px solid #293852;
+      border-radius: 10px;
+      padding: 10px 6px;
+    }
+
+    .locked-box-label {
+      font-size: 0.7rem;
+      color: #94a3b8;
+      margin-bottom: 4px;
+    }
+
+    .locked-box-val {
+      font-size: 1.35rem;
+      font-weight: 900;
+      color: #ffffff;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .locked-box.total .locked-box-val {
+      color: #fbbf24;
+    }
+
+    .btn-unlock {
+      width: 100%;
+      background: #1e293b;
+      border: 1.5px solid #475569;
+      color: #e2e8f0;
+      padding: 12px;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* Toast Notification */
+    .toast {
+      position: fixed;
+      top: 56px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-10px);
+      background: rgba(15, 23, 42, 0.95);
+      border: 1.5px solid #38bdf8;
+      color: #f8fafc;
+      padding: 8px 16px;
+      border-radius: 99px;
+      font-size: 0.82rem;
+      font-weight: 800;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.2s ease;
+      z-index: 100;
+      white-space: nowrap;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <div id="toast" class="toast">提示訊息</div>
+
+  <!-- 1. Setup Screen: Choose Judge Seat (J1 - J7) -->
+  <div id="screen-setup" class="setup-screen">
+    <div class="setup-badge">WT POOMSAE ELECTRONIC SCORING</div>
+    <h1 class="setup-title">品勢裁判評分端</h1>
+    <p id="setup-panel-info" class="setup-subtitle">請選擇您的裁判席位（支援 3 / 5 / 7 位裁判模式）</p>
+
+    <div class="judge-grid" id="judge-seat-grid">
+      <button class="btn-judge-seat active-seat" onclick="selectJudge(1)"><span>裁判 1 (J1)</span><span class="seat-sub">主審 / 邊審</span></button>
+      <button class="btn-judge-seat active-seat" onclick="selectJudge(2)"><span>裁判 2 (J2)</span><span class="seat-sub">邊審席</span></button>
+      <button class="btn-judge-seat active-seat" onclick="selectJudge(3)"><span>裁判 3 (J3)</span><span class="seat-sub">邊審席</span></button>
+      <button class="btn-judge-seat active-seat" onclick="selectJudge(4)"><span>裁判 4 (J4)</span><span class="seat-sub">5/7人制啟用</span></button>
+      <button class="btn-judge-seat active-seat" onclick="selectJudge(5)"><span>裁判 5 (J5)</span><span class="seat-sub">5/7人制啟用</span></button>
+      <button class="btn-judge-seat active-seat" onclick="selectJudge(6)"><span>裁判 6 (J6)</span><span class="seat-sub">7人制啟用</span></button>
+      <button class="btn-judge-seat active-seat span-2" onclick="selectJudge(7)"><span>裁判 7 (J7)</span><span class="seat-sub">7人制啟用</span></button>
+    </div>
+
+    <div class="setup-test-box">
+      <button class="btn-test-haptic" onclick="testFeedback()">📳 測試按鍵震動與機械點擊音效</button>
+      <div id="haptic-msg" class="haptic-msg"></div>
+    </div>
+  </div>
+
+  <!-- 2. Main Scoring Screen -->
+  <div id="screen-scoring" class="scoring-screen">
+    <!-- Top Bar -->
+    <header class="top-bar">
+      <div class="top-left">
+        <span id="conn-dot" class="conn-dot" title="伺服器連線狀態"></span>
+        <span id="judge-badge" class="judge-pill">裁判 J1</span>
+      </div>
+      <div class="top-actions">
+        <button id="btn-toggle-haptic" class="pill-toggle on" onclick="toggleHaptic()">📳 震動</button>
+        <button id="btn-toggle-sound" class="pill-toggle on" onclick="toggleSound()">🔊 音效</button>
+        <button class="btn-role-change" onclick="changeRole()">換席</button>
+      </div>
+    </header>
+
+    <!-- Current Athlete & Poomsae Banner -->
+    <div id="athlete-banner" class="athlete-banner corner-blue">
+      <div class="athlete-name-row">
+        <div id="banner-athlete" class="athlete-name">等待主控台指派選手...</div>
+        <div id="banner-team" class="athlete-sub">WT 公認品勢評分</div>
+      </div>
+      <div class="poomsae-tag">
+        <div id="banner-poomsae" class="poomsae-name">高麗 (Koryo)</div>
+        <div id="banner-round" class="poomsae-round">第 1 品勢</div>
+      </div>
+    </div>
+
+    <!-- Tabs: Accuracy vs Presentation -->
+    <div class="tab-bar">
+      <button id="tab-btn-acc" class="tab-btn active" onclick="switchTab('acc')">
+        <span>🎯 準確度</span>
+        <span id="tab-badge-acc" class="tab-score-badge">4.0</span>
+      </button>
+      <button id="tab-btn-pres" class="tab-btn" onclick="switchTab('pres')">
+        <span>✨ 表現力</span>
+        <span id="tab-badge-pres" class="tab-score-badge">4.5</span>
+      </button>
+    </div>
+
+    <!-- TAB 1: ACCURACY (4.00 max, deductive) -->
+    <section id="panel-acc" class="tab-panel active">
+      <div class="acc-hero">
+        <div class="acc-hero-left">
+          <div class="acc-label">演練中即時扣分 (滿分 4.0)</div>
+          <div class="acc-counts">
+            <span id="chip-minor" class="count-chip minor">小誤 -0.1 × 0</span>
+            <span id="chip-major" class="count-chip major">大誤 -0.3 × 0</span>
+          </div>
+        </div>
+        <div>
+          <span id="acc-score-display" class="acc-score-big">4.0</span>
+          <span class="acc-score-max">/4.0</span>
+        </div>
+      </div>
+
+      <div class="deduct-grid">
+        <button id="btn-minor" class="btn-deduct minor" data-deduct="0.1">
+          <div class="deduct-val">-0.1</div>
+          <div class="deduct-title">小失誤</div>
+          <div class="deduct-hint">細微手腳晃動<br>步幅/手型略偏<br>輕微遲疑</div>
+        </button>
+        <button id="btn-major" class="btn-deduct major" data-deduct="0.3">
+          <div class="deduct-val">-0.3</div>
+          <div class="deduct-title">大失誤</div>
+          <div class="deduct-hint">做錯動作/步型<br>漏做或多做<br>明顯失衡/中斷</div>
+        </button>
+      </div>
+
+      <div class="acc-tools-row">
+        <button id="btn-undo" class="btn-tool" onclick="undoDeduction()" disabled>↩ 復原上一步</button>
+        <button class="btn-tool" onclick="resetAccuracy()">↺ 準確度歸回 4.0</button>
+      </div>
+
+      <button class="btn-next-step" onclick="switchTab('pres')">演練結束 ➔ 進入表現力評分 (6.0)</button>
+    </section>
+
+    <!-- TAB 2: PRESENTATION (6.00 max, 3 x 2.0) -->
+    <section id="panel-pres" class="tab-panel">
+      <div class="pres-list">
+        <!-- Criterion 1: Speed & Power -->
+        <div class="pres-card">
+          <div class="pres-card-header">
+            <span class="pres-title">1. 速度與力量 (Speed &amp; Power)</span>
+            <span id="val-speed" class="pres-val">1.5</span>
+          </div>
+          <div class="pres-desc">出拳踢腿爆發力、發勁瞬間俐落程度（滿分 2.0）</div>
+          <div class="pres-control-row">
+            <button class="btn-step" onclick="stepPres('speed', -0.1)">-0.1</button>
+            <input id="slider-speed" class="pres-slider" type="range" min="0" max="2" step="0.1" value="1.5" oninput="setPres('speed', this.value)">
+            <button class="btn-step" onclick="stepPres('speed', 0.1)">+0.1</button>
+          </div>
+          <div class="preset-row" data-key="speed">
+            <button class="btn-preset" onclick="setPres('speed', 1.0)">1.0 尚可</button>
+            <button class="btn-preset" onclick="setPres('speed', 1.3)">1.3 普通</button>
+            <button class="btn-preset selected" onclick="setPres('speed', 1.5)">1.5 良好</button>
+            <button class="btn-preset" onclick="setPres('speed', 1.7)">1.7 優秀</button>
+            <button class="btn-preset" onclick="setPres('speed', 1.9)">1.9 頂尖</button>
+          </div>
+        </div>
+
+        <!-- Criterion 2: Rhythm & Tempo -->
+        <div class="pres-card">
+          <div class="pres-card-header">
+            <span class="pres-title">2. 節奏與剛柔 (Rhythm &amp; Tempo)</span>
+            <span id="val-rhythm" class="pres-val">1.5</span>
+          </div>
+          <div class="pres-desc">動作連貫流暢、快慢輕重緩急與剛柔協調（滿分 2.0）</div>
+          <div class="pres-control-row">
+            <button class="btn-step" onclick="stepPres('rhythm', -0.1)">-0.1</button>
+            <input id="slider-rhythm" class="pres-slider" type="range" min="0" max="2" step="0.1" value="1.5" oninput="setPres('rhythm', this.value)">
+            <button class="btn-step" onclick="stepPres('rhythm', 0.1)">+0.1</button>
+          </div>
+          <div class="preset-row" data-key="rhythm">
+            <button class="btn-preset" onclick="setPres('rhythm', 1.0)">1.0 尚可</button>
+            <button class="btn-preset" onclick="setPres('rhythm', 1.3)">1.3 普通</button>
+            <button class="btn-preset selected" onclick="setPres('rhythm', 1.5)">1.5 良好</button>
+            <button class="btn-preset" onclick="setPres('rhythm', 1.7)">1.7 優秀</button>
+            <button class="btn-preset" onclick="setPres('rhythm', 1.9)">1.9 頂尖</button>
+          </div>
+        </div>
+
+        <!-- Criterion 3: Expression of Energy -->
+        <div class="pres-card">
+          <div class="pres-card-header">
+            <span class="pres-title">3. 氣勢與表現 (Expression of Energy)</span>
+            <span id="val-energy" class="pres-val">1.5</span>
+          </div>
+          <div class="pres-desc">眼神專注自信、動作開闊度與整體武道氣勢（滿分 2.0）</div>
+          <div class="pres-control-row">
+            <button class="btn-step" onclick="stepPres('energy', -0.1)">-0.1</button>
+            <input id="slider-energy" class="pres-slider" type="range" min="0" max="2" step="0.1" value="1.5" oninput="setPres('energy', this.value)">
+            <button class="btn-step" onclick="stepPres('energy', 0.1)">+0.1</button>
+          </div>
+          <div class="preset-row" data-key="energy">
+            <button class="btn-preset" onclick="setPres('energy', 1.0)">1.0 尚可</button>
+            <button class="btn-preset" onclick="setPres('energy', 1.3)">1.3 普通</button>
+            <button class="btn-preset selected" onclick="setPres('energy', 1.5)">1.5 良好</button>
+            <button class="btn-preset" onclick="setPres('energy', 1.7)">1.7 優秀</button>
+            <button class="btn-preset" onclick="setPres('energy', 1.9)">1.9 頂尖</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sticky Submit Bar -->
+      <div class="submit-footer">
+        <div class="summary-strip">
+          <span>準確 <strong id="sum-acc">4.0</strong> + 表現 <strong id="sum-pres">4.5</strong></span>
+          <span>總分 <span id="sum-total" class="summary-total">8.5</span></span>
+        </div>
+        <button class="btn-submit" onclick="submitScore()">✅ 確認送出分數 (SUBMIT)</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- 3. Submitted Locked Overlay -->
+  <div id="locked-overlay" class="locked-overlay">
+    <div class="locked-card">
+      <div class="locked-icon">✅</div>
+      <div class="locked-title">分數已鎖定送出</div>
+      <div id="locked-sub-msg" class="locked-sub">已即時傳送至主控台，等待主控台亮分或切換下一位選手…</div>
+      <div class="locked-scores">
+        <div class="locked-box">
+          <div class="locked-box-label">準確度</div>
+          <div id="lock-acc" class="locked-box-val">4.0</div>
+        </div>
+        <div class="locked-box">
+          <div class="locked-box-label">表現力</div>
+          <div id="lock-pres" class="locked-box-val">4.5</div>
+        </div>
+        <div class="locked-box total">
+          <div class="locked-box-label">合計總分</div>
+          <div id="lock-total" class="locked-box-val">8.5</div>
+        </div>
+      </div>
+      <button id="btn-unlock-edit" class="btn-unlock" onclick="unlockForEdit()">🔓 撤回並重新修改分數</button>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // Haptics & Tactile Click Sound Engine (Android Vibration + iOS Click)
+    // =========================================================================
+    let audioCtx = null;
+    let hapticEnabled = localStorage.getItem("tkd_pm_haptic") !== "false";
+    let soundEnabled = localStorage.getItem("tkd_pm_sound") !== "false";
+
+    function initAudio() {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === "suspended") {
+        audioCtx.resume().catch(() => {});
+      }
+    }
+
+    function playClick(kind = "soft") {
+      if (!soundEnabled) return;
+      initAudio();
+      if (!audioCtx) return;
+      try {
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        if (kind === "major") {
+          osc.type = "square";
+          osc.frequency.setValueAtTime(360, now);
+          osc.frequency.exponentialRampToValueAtTime(110, now + 0.045);
+          gain.gain.setValueAtTime(0.28, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.055);
+        } else if (kind === "submit") {
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(660, now);
+          osc.frequency.setValueAtTime(880, now + 0.07);
+          gain.gain.setValueAtTime(0.22, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.2);
+        } else {
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(620, now);
+          osc.frequency.exponentialRampToValueAtTime(160, now + 0.025);
+          gain.gain.setValueAtTime(0.25, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.028);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.032);
+        }
+      } catch (e) {}
+    }
+
+    function triggerVibrate(pattern) {
+      if (!hapticEnabled) return;
+      if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
+        try { navigator.vibrate(pattern); } catch (e) {}
+      }
+      // iOS 17.4+ Taptic switch fallback
+      try {
+        const inp = document.createElement("input");
+        inp.type = "checkbox";
+        inp.setAttribute("switch", "");
+        inp.style.cssText = "position:fixed;top:-9999px;opacity:0;pointer-events:none;";
+        document.body.appendChild(inp);
+        inp.click();
+        setTimeout(() => inp.remove(), 80);
+      } catch (e) {}
+    }
+
+    function testFeedback() {
+      initAudio();
+      triggerVibrate([45, 35, 65]);
+      playClick("major");
+      const msg = document.getElementById("haptic-msg");
+      const hasVib = typeof navigator !== "undefined" && typeof navigator.vibrate === "function";
+      msg.innerHTML = hasVib
+        ? "✅ <strong style='color:#4ade80'>已觸發震動與音效！</strong>（若無感請確認手機未處於靜音不震動模式）"
+        : "ℹ️ <strong style='color:#93c5fd'>iOS 裝置系統限制網頁震動</strong>，已啟用清脆機械按鍵音效提供即時按壓確認！";
+    }
+
+    function toggleHaptic() {
+      hapticEnabled = !hapticEnabled;
+      localStorage.setItem("tkd_pm_haptic", hapticEnabled);
+      updateToggles();
+      if (hapticEnabled) triggerVibrate(40);
+    }
+
+    function toggleSound() {
+      initAudio();
+      soundEnabled = !soundEnabled;
+      localStorage.setItem("tkd_pm_sound", soundEnabled);
+      updateToggles();
+      if (soundEnabled) playClick("soft");
+    }
+
+    function updateToggles() {
+      const hBtn = document.getElementById("btn-toggle-haptic");
+      const sBtn = document.getElementById("btn-toggle-sound");
+      if (hBtn) {
+        hBtn.classList.toggle("on", hapticEnabled);
+        hBtn.textContent = hapticEnabled ? "📳 震動" : "📳 關";
+      }
+      if (sBtn) {
+        sBtn.classList.toggle("on", soundEnabled);
+        sBtn.textContent = soundEnabled ? "🔊 音效" : "🔊 關";
+      }
+    }
+
+    // =========================================================================
+    // Poomsae Judge State
+    // =========================================================================
+    let currentJudge = null;
+    let currentSessionId = null;
+    let isSubmitted = false;
+    let isScoreRevealed = false;
+    let deductionHistory = []; // Array of 0.1 or 0.3
+    let pres = { speed: 1.5, rhythm: 1.5, energy: 1.5 };
+    let toastTimer = null;
+    let lastPressMs = 0;
+
+    function round1(n) {
+      return Math.round(n * 10) / 10;
+    }
+
+    function getAccuracy() {
+      const totalDed = deductionHistory.reduce((acc, v) => acc + v, 0);
+      return round1(Math.max(0, 4.0 - totalDed));
+    }
+
+    function getPresentation() {
+      return round1(pres.speed + pres.rhythm + pres.energy);
+    }
+
+    function getTotal() {
+      return round1(getAccuracy() + getPresentation());
+    }
+
+    function showToast(text) {
+      const el = document.getElementById("toast");
+      el.textContent = text;
+      el.classList.add("show");
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove("show"), 1600);
+    }
+
+    function selectJudge(num) {
+      initAudio();
+      triggerVibrate(35);
+      playClick("soft");
+      currentJudge = num;
+      localStorage.setItem("tkd_pm_judge", num);
+      document.getElementById("screen-setup").style.display = "none";
+      document.getElementById("screen-scoring").style.display = "flex";
+      document.getElementById("judge-badge").textContent = `裁判 J${num}`;
+      updateToggles();
+      renderScores();
+      sendHeartbeat(false);
+    }
+
+    function changeRole() {
+      triggerVibrate(25);
+      localStorage.removeItem("tkd_pm_judge");
+      currentJudge = null;
+      document.getElementById("locked-overlay").classList.remove("show");
+      document.getElementById("screen-scoring").style.display = "none";
+      document.getElementById("screen-setup").style.display = "flex";
+    }
+
+    function switchTab(tab) {
+      triggerVibrate(25);
+      playClick("soft");
+      document.getElementById("tab-btn-acc").classList.toggle("active", tab === "acc");
+      document.getElementById("tab-btn-pres").classList.toggle("active", tab === "pres");
+      document.getElementById("panel-acc").classList.toggle("active", tab === "acc");
+      document.getElementById("panel-pres").classList.toggle("active", tab === "pres");
+    }
+
+    function applyDeduction(val) {
+      if (isSubmitted) return;
+      if (getAccuracy() <= 0) {
+        showToast("準確度已扣至最低 0.0 分");
+        return;
+      }
+      deductionHistory.push(val);
+      if (val >= 0.3) {
+        triggerVibrate([45, 35, 65]);
+        playClick("major");
+      } else {
+        triggerVibrate(40);
+        playClick("soft");
+      }
+      renderScores();
+      sendHeartbeat(false);
+    }
+
+    function undoDeduction() {
+      if (isSubmitted || deductionHistory.length === 0) return;
+      const removed = deductionHistory.pop();
+      triggerVibrate(25);
+      playClick("soft");
+      showToast(`已復原上一步 (-${removed.toFixed(1)})`);
+      renderScores();
+      sendHeartbeat(false);
+    }
+
+    function resetAccuracy() {
+      if (isSubmitted) return;
+      if (deductionHistory.length === 0) return;
+      deductionHistory = [];
+      triggerVibrate(30);
+      playClick("soft");
+      showToast("準確度已重設為 4.0");
+      renderScores();
+      sendHeartbeat(false);
+    }
+
+    function setPres(key, rawVal) {
+      if (isSubmitted) return;
+      let v = round1(parseFloat(rawVal));
+      if (isNaN(v)) v = 1.5;
+      v = Math.max(0, Math.min(2.0, v));
+      pres[key] = v;
+      triggerVibrate(20);
+      playClick("soft");
+      renderScores();
+      sendHeartbeat(false);
+    }
+
+    function stepPres(key, delta) {
+      setPres(key, pres[key] + delta);
+    }
+
+    function renderScores() {
+      const acc = getAccuracy();
+      const presTotal = getPresentation();
+      const total = getTotal();
+      const minorCount = deductionHistory.filter(v => v === 0.1).length;
+      const majorCount = deductionHistory.filter(v => v === 0.3).length;
+
+      document.getElementById("acc-score-display").textContent = acc.toFixed(1);
+      document.getElementById("tab-badge-acc").textContent = acc.toFixed(1);
+      document.getElementById("tab-badge-pres").textContent = presTotal.toFixed(1);
+      document.getElementById("chip-minor").textContent = `小誤 -0.1 × ${minorCount}`;
+      document.getElementById("chip-major").textContent = `大誤 -0.3 × ${majorCount}`;
+      document.getElementById("btn-undo").disabled = deductionHistory.length === 0;
+
+      ["speed", "rhythm", "energy"].forEach(k => {
+        const val = pres[k];
+        document.getElementById(`val-${k}`).textContent = val.toFixed(1);
+        document.getElementById(`slider-${k}`).value = val.toFixed(1);
+        const presets = document.querySelectorAll(`.preset-row[data-key="${k}"] .btn-preset`);
+        presets.forEach(btn => {
+          const num = parseFloat(btn.textContent);
+          btn.classList.toggle("selected", Math.abs(num - val) < 0.01);
+        });
+      });
+
+      document.getElementById("sum-acc").textContent = acc.toFixed(1);
+      document.getElementById("sum-pres").textContent = presTotal.toFixed(1);
+      document.getElementById("sum-total").textContent = total.toFixed(1);
+    }
+
+    function submitScore() {
+      if (!currentJudge) return;
+      initAudio();
+      triggerVibrate([50, 40, 80]);
+      playClick("submit");
+      isSubmitted = true;
+
+      const acc = getAccuracy();
+      const presTotal = getPresentation();
+      const total = getTotal();
+
+      document.getElementById("lock-acc").textContent = acc.toFixed(1);
+      document.getElementById("lock-pres").textContent = presTotal.toFixed(1);
+      document.getElementById("lock-total").textContent = total.toFixed(1);
+      document.getElementById("locked-overlay").classList.add("show");
+      updateLockOverlayUI();
+
+      sendHeartbeat(true);
+    }
+
+    function unlockForEdit() {
+      if (isScoreRevealed) {
+        showToast("主控台已公布本輪成績，無法再修改");
+        return;
+      }
+      triggerVibrate(30);
+      playClick("soft");
+      isSubmitted = false;
+      document.getElementById("locked-overlay").classList.remove("show");
+      sendHeartbeat(false);
+    }
+
+    function updateLockOverlayUI() {
+      const unlockBtn = document.getElementById("btn-unlock-edit");
+      const subMsg = document.getElementById("locked-sub-msg");
+      if (isScoreRevealed) {
+        unlockBtn.style.display = "none";
+        subMsg.textContent = "📢 主控台已公布成績！等待主控台切換下一套品勢或下一位選手…";
+      } else {
+        unlockBtn.style.display = "block";
+        subMsg.textContent = "已即時傳送至主控台，等待其他裁判送出與主控台亮分…";
+      }
+    }
+
+    function resetForNewSession(newSessionId) {
+      currentSessionId = newSessionId;
+      isSubmitted = false;
+      isScoreRevealed = false;
+      deductionHistory = [];
+      pres = { speed: 1.5, rhythm: 1.5, energy: 1.5 };
+      document.getElementById("locked-overlay").classList.remove("show");
+      switchTab("acc");
+      renderScores();
+      if (currentJudge) {
+        triggerVibrate([40, 40, 40]);
+        showToast("✨ 新一輪已開始，評分已重置歸零！");
+        sendHeartbeat(false);
+      }
+    }
+
+    // =========================================================================
+    // Server Synchronization
+    // =========================================================================
+    function sendHeartbeat(submittedFlag) {
+      if (!currentJudge) return;
+      const minorCount = deductionHistory.filter(v => v === 0.1).length;
+      const majorCount = deductionHistory.filter(v => v === 0.3).length;
+      const payload = {
+        judge: currentJudge,
+        sessionId: currentSessionId,
+        accuracy: getAccuracy(),
+        presSpeed: pres.speed,
+        presRhythm: pres.rhythm,
+        presEnergy: pres.energy,
+        presentation: getPresentation(),
+        total: getTotal(),
+        minorCount,
+        majorCount,
+        submitted: Boolean(submittedFlag),
+        status: submittedFlag ? "submitted" : (deductionHistory.length > 0 ? "scoring" : "ready")
+      };
+
+      fetch("/api/poomsae/judge", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      })
+      .then(res => res.json())
+      .then(data => {
+        document.getElementById("conn-dot").classList.remove("offline");
+        if (data && data.stale && data.sessionId) {
+          resetForNewSession(data.sessionId);
+        }
+      })
+      .catch(() => {
+        document.getElementById("conn-dot").classList.add("offline");
+      });
+    }
+
+    function pollServerState() {
+      fetch("/api/poomsae/state")
+        .then(res => res.ok ? res.json() : null)
+        .then(st => {
+          document.getElementById("conn-dot").classList.remove("offline");
+          if (!st) return;
+
+          // Update setup screen active judge seats indicator
+          const judgeCount = st.judgeCount || 5;
+          document.getElementById("setup-panel-info").textContent = `目前主控台設定：${judgeCount} 位裁判制（請選擇 J1 ~ J${judgeCount}）`;
+          const seatBtns = document.querySelectorAll(".btn-judge-seat");
+          seatBtns.forEach((btn, idx) => {
+            const seatNum = idx + 1;
+            btn.classList.toggle("active-seat", seatNum <= judgeCount);
+            btn.classList.toggle("inactive-seat", seatNum > judgeCount);
+          });
+
+          // Detect new scoring session from operator console
+          if (st.sessionId && currentSessionId && st.sessionId !== currentSessionId) {
+            resetForNewSession(st.sessionId);
+          } else if (st.sessionId && !currentSessionId) {
+            currentSessionId = st.sessionId;
+            if (currentJudge) sendHeartbeat(isSubmitted);
+          }
+
+          // Update banner info
+          const name = st.athleteName || "未命名選手";
+          const team = st.athleteTeam ? `${st.athleteTeam}${st.division ? " · " + st.division : ""}` : (st.division || "WT 公認品勢");
+          document.getElementById("banner-athlete").textContent = name;
+          document.getElementById("banner-team").textContent = team;
+          document.getElementById("banner-poomsae").textContent = st.poomsaeName || "高麗 (Koryo)";
+          document.getElementById("banner-round").textContent = `第 ${st.poomsaeIndex || 1} 品勢`;
+
+          const banner = document.getElementById("athlete-banner");
+          banner.classList.toggle("corner-red", st.corner === "red");
+          banner.classList.toggle("corner-blue", st.corner !== "red");
+
+          isScoreRevealed = Boolean(st.scoreRevealed);
+          if (isSubmitted) updateLockOverlayUI();
+        })
+        .catch(() => {
+          document.getElementById("conn-dot").classList.add("offline");
+        });
+    }
+
+    // Bind 0ms pointerdown events on the 2 giant deduction buttons
+    function bindDeductButtons() {
+      document.querySelectorAll(".btn-deduct").forEach(btn => {
+        const val = parseFloat(btn.getAttribute("data-deduct"));
+        const onDown = (e) => {
+          if (e.cancelable) e.preventDefault();
+          const now = Date.now();
+          if (now - lastPressMs < 110) return;
+          lastPressMs = now;
+          btn.classList.add("pressed");
+          applyDeduction(val);
+        };
+        const onUp = () => btn.classList.remove("pressed");
+
+        if (window.PointerEvent) {
+          btn.addEventListener("pointerdown", onDown);
+          btn.addEventListener("pointerup", onUp);
+          btn.addEventListener("pointercancel", onUp);
+          btn.addEventListener("pointerleave", onUp);
+        } else {
+          btn.addEventListener("touchstart", onDown, { passive: false });
+          btn.addEventListener("touchend", onUp);
+          btn.addEventListener("click", onDown);
+        }
+      });
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+      bindDeductButtons();
+      updateToggles();
+      renderScores();
+
+      const saved = localStorage.getItem("tkd_pm_judge");
+      if (saved) {
+        selectJudge(parseInt(saved, 10));
+      }
+
+      pollServerState();
+      setInterval(pollServerState, 1200);
+      setInterval(() => {
+        if (currentJudge) sendHeartbeat(isSubmitted);
+      }, 4000);
+    });
+  </script>
+</body>
+</html>
