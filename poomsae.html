@@ -126,42 +126,67 @@
           </div>
         </div>
 
-        <div class="form-row">
-          <div class="form-group">
-            <label for="cfg-poomsae-index">品勢順序</label>
-            <select id="cfg-poomsae-index">
-              <option value="1">第 1 品勢</option>
-              <option value="2">第 2 品勢</option>
-            </select>
-          </div>
-          <div class="form-group">
-            <label for="cfg-poomsae-select">指定公認品勢</label>
-            <select id="cfg-poomsae-select">
-              <option value="太極一章 (Taegeuk 1)">太極一章 (Taegeuk 1)</option>
-              <option value="太極二章 (Taegeuk 2)">太極二章 (Taegeuk 2)</option>
-              <option value="太極三章 (Taegeuk 3)">太極三章 (Taegeuk 3)</option>
-              <option value="太極四章 (Taegeuk 4)">太極四章 (Taegeuk 4)</option>
-              <option value="太極五章 (Taegeuk 5)">太極五章 (Taegeuk 5)</option>
-              <option value="太極六章 (Taegeuk 6)">太極六章 (Taegeuk 6)</option>
-              <option value="太極七章 (Taegeuk 7)">太極七章 (Taegeuk 7)</option>
-              <option value="太極八章 (Taegeuk 8)">太極八章 (Taegeuk 8)</option>
-              <option value="高麗 (Koryo)" selected>高麗 (Koryo)</option>
-              <option value="金剛 (Keumgang)">金剛 (Keumgang)</option>
-              <option value="太白 (Taebaek)">太白 (Taebaek)</option>
-              <option value="平原 (Pyongwon)">平原 (Pyongwon)</option>
-              <option value="十進 (Sipjin)">十進 (Sipjin)</option>
-              <option value="地跆 (Jitae)">地跆 (Jitae)</option>
-              <option value="天拳 (Cheonkwon)">天拳 (Cheonkwon)</option>
-              <option value="漢水 (Hansu)">漢水 (Hansu)</option>
-              <option value="一如 (Ilyeo)">一如 (Ilyeo)</option>
-              <option value="CUSTOM">自訂品勢名稱...</option>
-            </select>
-          </div>
+        <div class="form-group">
+          <label for="cfg-poomsae1-select">第 1 品勢（預先選擇）</label>
+          <select id="cfg-poomsae1-select">
+            <option value="太極一章 (Taegeuk 1)">太極一章 (Taegeuk 1)</option>
+            <option value="太極二章 (Taegeuk 2)">太極二章 (Taegeuk 2)</option>
+            <option value="太極三章 (Taegeuk 3)">太極三章 (Taegeuk 3)</option>
+            <option value="太極四章 (Taegeuk 4)">太極四章 (Taegeuk 4)</option>
+            <option value="太極五章 (Taegeuk 5)">太極五章 (Taegeuk 5)</option>
+            <option value="太極六章 (Taegeuk 6)">太極六章 (Taegeuk 6)</option>
+            <option value="太極七章 (Taegeuk 7)">太極七章 (Taegeuk 7)</option>
+            <option value="太極八章 (Taegeuk 8)">太極八章 (Taegeuk 8)</option>
+            <option value="高麗 (Koryo)" selected>高麗 (Koryo)</option>
+            <option value="金剛 (Keumgang)">金剛 (Keumgang)</option>
+            <option value="太白 (Taebaek)">太白 (Taebaek)</option>
+            <option value="平原 (Pyongwon)">平原 (Pyongwon)</option>
+            <option value="十進 (Sipjin)">十進 (Sipjin)</option>
+            <option value="地跆 (Jitae)">地跆 (Jitae)</option>
+            <option value="天拳 (Cheonkwon)">天拳 (Cheonkwon)</option>
+            <option value="漢水 (Hansu)">漢水 (Hansu)</option>
+            <option value="一如 (Ilyeo)">一如 (Ilyeo)</option>
+            <option value="CUSTOM">自訂品勢名稱...</option>
+          </select>
+        </div>
+        <div class="form-group" id="custom-poomsae1-group" style="display: none;">
+          <input type="text" id="cfg-poomsae1-custom" placeholder="輸入第 1 品勢自訂名稱">
         </div>
 
-        <div class="form-group" id="custom-poomsae-group" style="display: none;">
-          <label for="cfg-poomsae-custom">自訂品勢名稱</label>
-          <input type="text" id="cfg-poomsae-custom" placeholder="輸入自訂品勢名稱">
+        <div class="form-group">
+          <label for="cfg-poomsae2-select">第 2 品勢（預先選擇，免重打）</label>
+          <select id="cfg-poomsae2-select">
+            <option value="NONE">無（僅演練一套品勢）</option>
+            <option value="太極一章 (Taegeuk 1)">太極一章 (Taegeuk 1)</option>
+            <option value="太極二章 (Taegeuk 2)">太極二章 (Taegeuk 2)</option>
+            <option value="太極三章 (Taegeuk 3)">太極三章 (Taegeuk 3)</option>
+            <option value="太極四章 (Taegeuk 4)">太極四章 (Taegeuk 4)</option>
+            <option value="太極五章 (Taegeuk 5)">太極五章 (Taegeuk 5)</option>
+            <option value="太極六章 (Taegeuk 6)">太極六章 (Taegeuk 6)</option>
+            <option value="太極七章 (Taegeuk 7)">太極七章 (Taegeuk 7)</option>
+            <option value="太極八章 (Taegeuk 8)">太極八章 (Taegeuk 8)</option>
+            <option value="高麗 (Koryo)">高麗 (Koryo)</option>
+            <option value="金剛 (Keumgang)" selected>金剛 (Keumgang)</option>
+            <option value="太白 (Taebaek)">太白 (Taebaek)</option>
+            <option value="平原 (Pyongwon)">平原 (Pyongwon)</option>
+            <option value="十進 (Sipjin)">十進 (Sipjin)</option>
+            <option value="地跆 (Jitae)">地跆 (Jitae)</option>
+            <option value="天拳 (Cheonkwon)">天拳 (Cheonkwon)</option>
+            <option value="漢水 (Hansu)">漢水 (Hansu)</option>
+            <option value="一如 (Ilyeo)">一如 (Ilyeo)</option>
+            <option value="CUSTOM">自訂品勢名稱...</option>
+          </select>
+        </div>
+        <div class="form-group" id="custom-poomsae2-group" style="display: none;">
+          <input type="text" id="cfg-poomsae2-custom" placeholder="輸入第 2 品勢自訂名稱">
+        </div>
+
+        <div class="form-group">
+          <label>目前演練套路切換</label>
+          <div class="poomsae-switch-group">
+            <button type="button" id="btn-switch-p1" class="btn-pm-switch active">第 1 品勢</button>
+            <button type="button" id="btn-switch-p2" class="btn-pm-switch">第 2 品勢</button>
+          </div>
         </div>
 
         <button type="button" id="btn-apply-athlete" class="btn btn-primary btn-full" style="margin-top:4px;">
@@ -217,23 +242,41 @@
           <button type="button" id="btn-record-score" class="btn btn-emerald workflow-btn">
             💾 登錄成績至榜單 / PK
           </button>
-          <button type="button" id="btn-toggle-overlay" class="btn btn-secondary workflow-btn">
-            🏆 切換顯示排行榜 / PK結果
+          <button type="button" id="btn-next-poomsae2" class="btn btn-secondary workflow-btn" style="border-color:rgba(251,191,36,0.5);color:#fde68a;">
+            ⏭ 進入第 2 品勢並開放評分
           </button>
         </div>
+        <button type="button" id="btn-toggle-overlay" class="btn btn-secondary btn-full" style="margin-top:8px;">
+          🏆 切換顯示排行榜 / PK結果
+        </button>
       </div>
 
-      <!-- Special Deductions Bar -->
-      <div class="ctrl-card deduction-bar">
-        <div style="display:flex;align-items:center;gap:8px;">
-          <span style="font-size:0.82rem;font-weight:800;color:#fca5a5;">⚠️ 主審特殊扣分</span>
-          <span id="ctrl-deduction-val" class="deduction-val-badge">-0.00</span>
+      <!-- Red Light System & Referee Violation Deductions -->
+      <div class="ctrl-card redlight-control-card">
+        <div class="ctrl-card-title" style="margin-bottom:6px;">
+          <span style="color:#fca5a5;">🚨 品勢紅燈警示與主審違規扣分</span>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <label style="display:inline-flex;align-items:center;gap:4px;font-size:0.72rem;color:#cbd5e1;cursor:pointer;text-transform:none;">
+              <input type="checkbox" id="cfg-show-judge-redlight" checked style="accent-color:#ef4444;cursor:pointer;">
+              顯示裁判 -0.3 紅燈
+            </label>
+            <span id="ctrl-deduction-val" class="deduction-val-badge">-0.00</span>
+          </div>
         </div>
-        <div style="display:flex;gap:6px;flex-wrap:wrap;">
-          <button type="button" id="btn-deduct-03" class="btn btn-danger btn-sm">+ 扣 0.3 (逾時/踩線/重來)</button>
-          <button type="button" id="btn-deduct-minus03" class="btn btn-secondary btn-sm">- 減回 0.3</button>
-          <button type="button" id="btn-deduct-clear" class="btn btn-secondary btn-sm">清除扣分</button>
+
+        <div class="redlight-btn-grid">
+          <button type="button" id="btn-rl-boundary" class="btn btn-rl-violation">🔴 踩線出界 (-0.3)</button>
+          <button type="button" id="btn-rl-overtime" class="btn btn-rl-violation">🔴 演練逾時 (-0.3)</button>
+          <button type="button" id="btn-rl-restart" class="btn btn-rl-violation">🔴 中斷／重來 (-0.3)</button>
+          <button type="button" id="btn-rl-penalty" class="btn btn-rl-violation">🔴 其他違規 (-0.3)</button>
         </div>
+
+        <div class="redlight-tools-row">
+          <button type="button" id="btn-rl-beacon" class="btn btn-secondary btn-sm">🚨 手動紅燈警示 (L)</button>
+          <button type="button" id="btn-deduct-clear" class="btn btn-secondary btn-sm">↺ 清除紅燈與扣分</button>
+        </div>
+
+        <div id="ctrl-redlights-list" class="ctrl-redlights-list"></div>
       </div>
 
       <!-- Live Judges Matrix Card -->
@@ -352,20 +395,26 @@
         <div id="sb-athlete-team" class="sb-athlete-team"></div>
       </div>
       <div id="sb-round-summary" class="sb-round-summary">
-        <div class="sb-round-chip">
-          <div class="sb-round-chip-label">POOMSAE 1</div>
+        <div class="sb-round-chip" id="sb-chip-box-p1">
+          <div id="sb-chip-label-p1" class="sb-round-chip-label">POOMSAE 1</div>
           <div id="sb-chip-p1" class="sb-round-chip-val">--</div>
         </div>
-        <div class="sb-round-chip">
-          <div class="sb-round-chip-label">POOMSAE 2</div>
+        <div class="sb-round-chip" id="sb-chip-box-p2">
+          <div id="sb-chip-label-p2" class="sb-round-chip-label">POOMSAE 2</div>
           <div id="sb-chip-p2" class="sb-round-chip-val">--</div>
         </div>
-        <div class="sb-round-chip avg-chip">
+        <div class="sb-round-chip avg-chip" id="sb-chip-box-avg">
           <div class="sb-round-chip-label">AVERAGE</div>
           <div id="sb-chip-avg" class="sb-round-chip-val">--</div>
         </div>
       </div>
     </section>
+
+    <!-- Red Light Warning Strip (Visible when any violation / red beacon is active) -->
+    <div id="sb-redlight-bar" class="sb-redlight-bar" style="display:none;">
+      <div class="sb-rl-beacon-dot"></div>
+      <div id="sb-redlight-items" class="sb-redlight-items"></div>
+    </div>
 
     <!-- Main Stage -->
     <main class="sb-stage">

@@ -1372,3 +1372,294 @@ input, select, button {
     overflow: visible;
   }
 }
+
+/* ==========================================================================
+   6. POOMSAE 1/2 SWITCHER & RED LIGHT SYSTEM STYLES
+   ========================================================================== */
+.poomsae-switch-group {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.btn-pm-switch {
+  padding: 7px 6px;
+  border-radius: 7px;
+  border: 1.5px solid #334155;
+  background: #0b1120;
+  color: #94a3b8;
+  font-size: 0.78rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.btn-pm-switch.active {
+  background: rgba(245, 158, 11, 0.22);
+  border-color: #fbbf24;
+  color: #fde68a;
+}
+
+.btn-pm-switch:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+/* Red Light Control Panel */
+.redlight-control-card {
+  border-color: rgba(239, 68, 68, 0.4);
+  background: linear-gradient(160deg, rgba(127, 29, 29, 0.16) 0%, #162033 65%);
+}
+
+.redlight-btn-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+  margin-bottom: 7px;
+}
+
+.btn-rl-violation {
+  background: rgba(220, 38, 38, 0.2);
+  border: 1.5px solid rgba(248, 113, 113, 0.55);
+  color: #fecaca;
+  padding: 7px 8px;
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+.btn-rl-violation:hover {
+  background: rgba(220, 38, 38, 0.42);
+  border-color: #ef4444;
+  color: #ffffff;
+}
+
+.redlight-tools-row {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.btn-rl-beacon-active {
+  background: #dc2626 !important;
+  border-color: #fca5a5 !important;
+  color: #ffffff !important;
+  box-shadow: 0 0 14px rgba(239, 68, 68, 0.75);
+  animation: redPulseFast 1s infinite;
+}
+
+.ctrl-redlights-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 7px;
+}
+
+.ctrl-rl-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: rgba(220, 38, 38, 0.26);
+  border: 1px solid #ef4444;
+  color: #fecaca;
+  font-size: 0.72rem;
+  font-weight: 800;
+  padding: 3px 8px;
+  border-radius: 99px;
+}
+
+.ctrl-rl-chip button {
+  background: transparent;
+  border: none;
+  color: #fca5a5;
+  font-weight: 900;
+  cursor: pointer;
+  font-size: 0.75rem;
+  line-height: 1;
+}
+
+.ctrl-rl-chip button:hover {
+  color: #ffffff;
+}
+
+/* Console Judge Card Red Light Badge */
+.judge-card.has-redlight {
+  border-color: #ef4444;
+  box-shadow: 0 0 14px rgba(239, 68, 68, 0.35);
+}
+
+.judge-rl-indicator {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: rgba(239, 68, 68, 0.25);
+  border: 1px solid #ef4444;
+  color: #fecaca;
+  font-size: 0.66rem;
+  font-weight: 900;
+  padding: 2px 6px;
+  border-radius: 99px;
+}
+
+.led-red-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #ff2a2a;
+  box-shadow: 0 0 8px #ff2a2a, 0 0 14px #ef4444;
+  display: inline-block;
+}
+
+.btn-judge-rl-test {
+  background: rgba(220, 38, 38, 0.16);
+  border: 1px solid rgba(239, 68, 68, 0.45);
+  color: #fca5a5;
+  font-size: 0.68rem;
+  font-weight: 800;
+  padding: 3px 6px;
+  border-radius: 5px;
+  cursor: pointer;
+  margin-top: 2px;
+}
+
+.btn-judge-rl-test:hover {
+  background: #dc2626;
+  color: #ffffff;
+}
+
+/* Public Scoreboard Red Light Bar & Judge LEDs */
+.scoreboard-wrapper.red-alert-active {
+  box-shadow: inset 0 0 55px rgba(239, 68, 68, 0.55);
+}
+
+.scoreboard-wrapper.red-alert-flash {
+  animation: redBorderFlash 0.9s ease-out;
+}
+
+@keyframes redBorderFlash {
+  0% { box-shadow: inset 0 0 110px rgba(255, 32, 32, 0.95); }
+  100% { box-shadow: inset 0 0 40px rgba(239, 68, 68, 0.35); }
+}
+
+@keyframes redPulseFast {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.65; transform: scale(1.04); }
+}
+
+.sb-redlight-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1.2vw;
+  padding: 1.1vh 3vw;
+  background: linear-gradient(90deg, rgba(127, 29, 29, 0.92) 0%, rgba(185, 28, 28, 0.88) 50%, rgba(127, 29, 29, 0.92) 100%);
+  border-top: 2px solid #f87171;
+  border-bottom: 2px solid #f87171;
+  box-shadow: 0 0 28px rgba(239, 68, 68, 0.65);
+  flex-shrink: 0;
+  z-index: 10;
+}
+
+.sb-rl-beacon-dot {
+  width: clamp(16px, 2vw, 26px);
+  height: clamp(16px, 2vw, 26px);
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #ffffff 0%, #ff2a2a 40%, #991b1b 100%);
+  box-shadow: 0 0 18px #ff2a2a, 0 0 36px #ef4444;
+  animation: redPulseFast 0.85s infinite;
+  flex-shrink: 0;
+}
+
+.sb-redlight-items {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1vw;
+  flex-wrap: wrap;
+}
+
+.sb-rl-pill {
+  background: rgba(15, 23, 42, 0.72);
+  border: 1.5px solid #fecaca;
+  color: #ffffff;
+  font-size: clamp(0.95rem, 1.55vw, 1.55rem);
+  font-weight: 900;
+  padding: 0.4vh 1.2vw;
+  border-radius: 99px;
+  letter-spacing: 0.8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5vw;
+}
+
+/* Scoreboard Judge Lamp Red Light Indicator */
+.sb-lamp {
+  position: relative;
+}
+
+.sb-lamp.redlight-on {
+  border-color: #ef4444;
+  background: linear-gradient(160deg, rgba(185, 28, 28, 0.45) 0%, rgba(22, 32, 51, 0.92) 100%);
+  box-shadow: 0 0 30px rgba(239, 68, 68, 0.65);
+}
+
+.sb-lamp.redlight-flash {
+  animation: lampRedFlash 0.8s ease-out;
+}
+
+@keyframes lampRedFlash {
+  0% { transform: scale(1.08); box-shadow: 0 0 50px rgba(255, 42, 42, 1); }
+  100% { transform: scale(1); box-shadow: 0 0 30px rgba(239, 68, 68, 0.65); }
+}
+
+.sb-lamp-led {
+  width: clamp(14px, 1.6vw, 22px);
+  height: clamp(14px, 1.6vw, 22px);
+  border-radius: 50%;
+  margin: 0 auto 0.6vh;
+  background: #1e293b;
+  border: 2px solid #334155;
+  transition: all 0.2s ease;
+}
+
+.sb-lamp.submitted .sb-lamp-led {
+  background: radial-gradient(circle at 35% 35%, #d1fae5, #10b981);
+  border-color: #6ee7b7;
+  box-shadow: 0 0 14px #10b981;
+}
+
+.sb-lamp.redlight-on .sb-lamp-led {
+  background: radial-gradient(circle at 35% 35%, #ffffff 0%, #ff2a2a 45%, #b91c1c 100%);
+  border-color: #fecaca;
+  box-shadow: 0 0 18px #ff2a2a, 0 0 32px #ef4444;
+  animation: redPulseFast 0.9s infinite;
+}
+
+.sb-lamp-major-tag {
+  margin-top: 0.4vh;
+  display: inline-block;
+  background: #dc2626;
+  color: #ffffff;
+  font-size: clamp(0.68rem, 0.95vw, 0.95rem);
+  font-weight: 900;
+  padding: 2px 8px;
+  border-radius: 99px;
+}
+
+/* Matrix Reveal Card Major Red Light Tag */
+.sb-matrix-card.has-redlight {
+  border-color: rgba(239, 68, 68, 0.7);
+}
+
+.sb-matrix-rl-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 0.5vh;
+  background: rgba(220, 38, 38, 0.25);
+  border: 1px solid #ef4444;
+  color: #fecaca;
+  font-size: clamp(0.65rem, 0.9vw, 0.9rem);
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 99px;
+}

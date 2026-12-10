@@ -1131,6 +1131,7 @@
     let isSubmitted = false;
     let isScoreRevealed = false;
     let deductionHistory = []; // Array of 0.1 or 0.3
+    let lastMajorTimestamp = 0;
     let pres = { speed: 1.5, rhythm: 1.5, energy: 1.5 };
     let toastTimer = null;
     let lastPressMs = 0;
@@ -1200,8 +1201,10 @@
       }
       deductionHistory.push(val);
       if (val >= 0.3) {
+        lastMajorTimestamp = Date.now();
         triggerVibrate([45, 35, 65]);
         playClick("major");
+        showToast("🔴 已亮大失誤紅燈 (-0.3)");
       } else {
         triggerVibrate(40);
         playClick("soft");
@@ -1213,6 +1216,7 @@
     function undoDeduction() {
       if (isSubmitted || deductionHistory.length === 0) return;
       const removed = deductionHistory.pop();
+      if (!deductionHistory.includes(0.3)) lastMajorTimestamp = 0;
       triggerVibrate(25);
       playClick("soft");
       showToast(`已復原上一步 (-${removed.toFixed(1)})`);
@@ -1224,6 +1228,7 @@
       if (isSubmitted) return;
       if (deductionHistory.length === 0) return;
       deductionHistory = [];
+      lastMajorTimestamp = 0;
       triggerVibrate(30);
       playClick("soft");
       showToast("準確度已重設為 4.0");
@@ -1326,6 +1331,7 @@
       isSubmitted = false;
       isScoreRevealed = false;
       deductionHistory = [];
+      lastMajorTimestamp = 0;
       pres = { speed: 1.5, rhythm: 1.5, energy: 1.5 };
       document.getElementById("locked-overlay").classList.remove("show");
       switchTab("acc");
@@ -1355,6 +1361,7 @@
         total: getTotal(),
         minorCount,
         majorCount,
+        lastMajorTimestamp,
         submitted: Boolean(submittedFlag),
         status: submittedFlag ? "submitted" : (deductionHistory.length > 0 ? "scoring" : "ready")
       };
