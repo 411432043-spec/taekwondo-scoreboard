@@ -291,7 +291,7 @@ function initLauncher() {
       e.preventDefault();
       initPmAudio();
       window.open(
-        "poomsae.html?v=20261211e#scoreboard",
+        "poomsae.html?v=20261211f#scoreboard",
         "TKD_Poomsae_Scoreboard",
         "width=1280,height=720,menubar=no,toolbar=no,location=no,status=no"
       );
@@ -772,6 +772,7 @@ function toggleRestTimer() {
     pmState.restActive = true;
     pmState.restRunning = true;
     pmState.restEndTime = Date.now() + pmState.restRemaining * 1000;
+    pmState.scoreRevealed = false;
     logControlEvent(`☕ 開始品勢間休息倒數 (${formatTimer(pmState.restRemaining)})，大螢幕左下角已常駐顯示`, "highlight");
   }
   renderControlDOM();
@@ -1787,11 +1788,13 @@ function renderScoreboardDOM() {
   }
 
   // Permanent Top-Most HUD Layer (z-index: 9999)
-  // Bottom-Left: 60s Rest Countdown | Bottom-Right: >> Next Poomsae
+  // Hidden during Score Reveal stage so Judge 1..N scores are never blocked
+  const isRevealActive = Boolean(pmState.scoreRevealed && pmState.showOverlay === "none");
+
   const hudRest = document.getElementById("sb-hud-rest");
   const hudRestTime = document.getElementById("sb-hud-rest-time");
   if (hudRest && hudRestTime) {
-    if (pmState.restActive) {
+    if (pmState.restActive && !isRevealActive) {
       const rRem = getScoreboardRestRemainingSeconds();
       hudRest.style.display = "inline-flex";
       hudRestTime.textContent = formatTimer(rRem);
@@ -1804,7 +1807,7 @@ function renderScoreboardDOM() {
   const hudNext = document.getElementById("sb-hud-next");
   const hudNextName = document.getElementById("sb-hud-next-name");
   if (hudNext && hudNextName) {
-    const showNextP2 = Boolean(pmState.poomsae2Name) && (pmState.poomsaeIndex === 1 || pmState.restActive);
+    const showNextP2 = !isRevealActive && Boolean(pmState.poomsae2Name) && (pmState.poomsaeIndex === 1 || pmState.restActive);
     if (showNextP2) {
       hudNext.style.display = "inline-flex";
       hudNextName.textContent = toEnglishPoomsaeName(pmState.poomsae2Name);
