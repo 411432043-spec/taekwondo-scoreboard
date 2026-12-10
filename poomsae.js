@@ -291,7 +291,7 @@ function initLauncher() {
       e.preventDefault();
       initPmAudio();
       window.open(
-        "poomsae.html?v=20261211f#scoreboard",
+        "poomsae.html?v=20261211g#scoreboard",
         "TKD_Poomsae_Scoreboard",
         "width=1280,height=720,menubar=no,toolbar=no,location=no,status=no"
       );
@@ -962,6 +962,18 @@ function resetPoomsaeAll() {
 function adjustDeduction(delta) {
   const next = Math.round((pmState.deduction + delta) * 10) / 10;
   pmState.deduction = Math.max(0, next);
+  if (pmState.scoreRevealed) {
+    const calc = calculatePoomsaeResult(pmState.judges, pmState.judgeCount, pmState.deduction);
+    if (calc.submittedCount > 0) {
+      saveScoreToBoard({
+        final: calc.finalScore,
+        acc: calc.avgAccuracy,
+        pres: calc.avgPresentation,
+        allTotal: calc.allJudgesTotal,
+        poomsaeName: pmState.poomsaeName
+      });
+    }
+  }
   logControlEvent(`主審特殊扣分調整為 -${pmState.deduction.toFixed(2)}`);
   renderControlDOM();
   broadcastPoomsaeState();
@@ -1012,53 +1024,13 @@ function prepareNextAthlete() {
   logControlEvent(`已切換至下一位選手（自動帶入預選第 1 品勢：${pmState.poomsae1Name}）`);
 }
 
-function revealCurrentScore() {
-  initPmAudio();
-  const calc = calculatePoomsaeResult(pmState.judges, pmState.judgeCount, pmState.deduction);
-  if (calc.submittedCount === 0) {
-    alert("目前尚無任何裁判送出分數！\n您可以等手機裁判送出，或點擊「🎲 模擬裁判給分」測試。");
-    return;
-  }
-  if (pmState.timerRunning) {
-    pmState.timerRemaining = getLiveRemainingSeconds(pmState);
-    pmState.timerRunning = false;
-    pmState.timerEndTime = null;
-  }
-  pmState.scoreRevealed = true;
-  pmState.showOverlay = "none";
+function saveScoreToBoard(slotData) {
+  // Sync athlete name/team from input in case operator typed without clicking Apply
+  const nameInp = document.getElementById("cfg-athlete-name");
+  const teamInp = document.getElementById("cfg-athlete-team");
+  if (nameInp && nameInp.value.trim()) pmState.athleteName = nameInp.value.trim();
+  if (teamInp) pmState.athleteTeam = teamInp.value.trim();
 
-  // Also cache into current athlete's running poomsae slot
-  pmState.currentPoomsaeScores[pmState.poomsaeIndex] = {
-    final: calc.finalScore,
-    acc: calc.avgAccuracy,
-    pres: calc.avgPresentation,
-    allTotal: calc.allJudgesTotal,
-    poomsaeName: pmState.poomsaeName
-  };
-
-  playRevealChime();
-  broadcastPoomsaeSound("reveal");
-  logControlEvent(`✨ 公布成績！總分 ${calc.finalScore.toFixed(2)}（準確 ${calc.avgAccuracy.toFixed(2)} + 表現 ${calc.avgPresentation.toFixed(2)}${pmState.deduction > 0 ? ` - 扣分 ${pmState.deduction.toFixed(2)}` : ""}）`, "success");
-
-  renderControlDOM();
-  broadcastPoomsaeState();
-}
-
-function recordCurrentScore() {
-  applyAthleteSettings(false);
-  const calc = calculatePoomsaeResult(pmState.judges, pmState.judgeCount, pmState.deduction);
-  if (calc.submittedCount === 0) {
-    alert("目前尚無任何裁判送出分數，無法登錄成績！");
-    return;
-  }
-
-  const slotData = {
-    final: calc.finalScore,
-    acc: calc.avgAccuracy,
-    pres: calc.avgPresentation,
-    allTotal: calc.allJudgesTotal,
-    poomsaeName: pmState.poomsaeName
-  };
   pmState.currentPoomsaeScores[pmState.poomsaeIndex] = slotData;
 
   const athleteName = pmState.athleteName || (pmState.corner === "red" ? "HONG" : "CHONG");
@@ -1070,7 +1042,7 @@ function recordCurrentScore() {
     pmState.pk[side].team = athleteTeam;
     if (pmState.poomsaeIndex === 1) pmState.pk[side].p1 = slotData;
     else pmState.pk[side].p2 = slotData;
-    logControlEvent(`💾 已登錄 ${side === "blue" ? "青方" : "紅方"} [${athleteName}] 第 ${pmState.poomsaeIndex} 品勢：${slotData.final.toFixed(2)}`, "success");
+    return `${side === "blue" ? "青方" : "紅方"} [${athleteName}] 第 ${pmState.poomsaeIndex} 品勢：${slotData.final.toFixed(2)}`;
   } else {
     // Cut-off mode: merge into existing athlete row if same name + team, otherwise add new
     let entry = pmState.rankings.find(r => r.name === athleteName && r.team === athleteTeam);
@@ -1097,8 +1069,60 @@ function recordCurrentScore() {
     entry.avgAllTotal = summary.avgAllTotal;
 
     pmState.rankings.sort(compareWtRecords);
-    logControlEvent(`💾 已登錄 [${athleteName}] 第 ${pmState.poomsaeIndex} 品勢 (${slotData.final.toFixed(2)})，最新總分：${entry.finalScore.toFixed(2)}`, "success");
+    return `[${athleteName}] 第 ${pmState.poomsaeIndex} 品勢 (${slotData.final.toFixed(2)})，最新總分：${entry.finalScore.toFixed(2)}`;
   }
+}
+
+function revealCurrentScore() {
+  initPmAudio();
+  const calc = calculatePoomsaeResult(pmState.judges, pmState.judgeCount, pmState.deduction);
+  if (calc.submittedCount === 0) {
+    alert("目前尚無任何裁判送出分數！\n您可以等手機裁判送出，或點擊「🎲 模擬裁判給分」測試。");
+    return;
+  }
+  if (pmState.timerRunning) {
+    pmState.timerRemaining = getLiveRemainingSeconds(pmState);
+    pmState.timerRunning = false;
+    pmState.timerEndTime = null;
+  }
+  pmState.scoreRevealed = true;
+  pmState.showOverlay = "none";
+
+  const slotData = {
+    final: calc.finalScore,
+    acc: calc.avgAccuracy,
+    pres: calc.avgPresentation,
+    allTotal: calc.allJudgesTotal,
+    poomsaeName: pmState.poomsaeName
+  };
+
+  // Automatically record to Ranking Board / PK Match upon Reveal
+  const recordInfo = saveScoreToBoard(slotData);
+
+  playRevealChime();
+  broadcastPoomsaeSound("reveal");
+  logControlEvent(`✨ 公布成績並已自動登錄榜單！${recordInfo}`, "success");
+
+  renderControlDOM();
+  broadcastPoomsaeState();
+}
+
+function recordCurrentScore() {
+  const calc = calculatePoomsaeResult(pmState.judges, pmState.judgeCount, pmState.deduction);
+  if (calc.submittedCount === 0) {
+    alert("目前尚無任何裁判送出分數，無法登錄成績！");
+    return;
+  }
+
+  const slotData = {
+    final: calc.finalScore,
+    acc: calc.avgAccuracy,
+    pres: calc.avgPresentation,
+    allTotal: calc.allJudgesTotal,
+    poomsaeName: pmState.poomsaeName
+  };
+  const recordInfo = saveScoreToBoard(slotData);
+  logControlEvent(`💾 已更新榜單成績：${recordInfo}`, "success");
 
   renderControlDOM();
   broadcastPoomsaeState();

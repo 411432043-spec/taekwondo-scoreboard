@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>跆拳道品勢電子計分系統 - WT Poomsae Scoring System</title>
-  <link rel="stylesheet" href="poomsae.css?v=20261211f">
+  <link rel="stylesheet" href="poomsae.css?v=20261211g">
 </head>
 <body>
 
@@ -57,8 +57,8 @@
        2. SPLIT SCREEN VIEW (#split)
        ========================================================================== -->
   <div id="view-split" class="split-wrapper" style="display: none;">
-    <iframe src="poomsae.html?v=20261211f#control" class="split-pane split-left" title="Poomsae Operator Console"></iframe>
-    <iframe src="poomsae.html?v=20261211f#scoreboard" class="split-pane split-right" title="Poomsae Public Scoreboard"></iframe>
+    <iframe src="poomsae.html?v=20261211g#control" class="split-pane split-left" title="Poomsae Operator Console"></iframe>
+    <iframe src="poomsae.html?v=20261211g#scoreboard" class="split-pane split-right" title="Poomsae Public Scoreboard"></iframe>
   </div>
 
   <!-- ==========================================================================
@@ -283,17 +283,17 @@
       <div class="ctrl-card">
         <div class="ctrl-card-title">
           <span>賽場計分流程</span>
-          <span style="font-size:0.7rem;color:#94a3b8;">步驟：開放評分 ➔ 公布亮分 ➔ 登錄成績</span>
+          <span style="font-size:0.7rem;color:#94a3b8;">公布亮分即自動登錄至排名榜 / PK</span>
         </div>
         <div class="workflow-grid">
           <button type="button" id="btn-unlock-next" class="btn btn-primary workflow-btn">
             🔄 開放評分 / 重置裁判
           </button>
           <button type="button" id="btn-reveal-score" class="btn btn-gold workflow-btn">
-            ✨ 公布成績並亮分 (Enter)
+            ✨ 公布成績並自動登錄 (Enter)
           </button>
           <button type="button" id="btn-record-score" class="btn btn-emerald workflow-btn">
-            💾 登錄成績至榜單 / PK
+            💾 手動更新榜單 / PK
           </button>
           <button type="button" id="btn-next-poomsae2" class="btn btn-secondary workflow-btn" style="border-color:rgba(251,191,36,0.5);color:#fde68a;">
             ⏭ 進入第 2 品勢並開放評分
@@ -556,6 +556,6 @@
   </div>
 
   <script src="qrcode.min.js"></script>
-  <script src="poomsae.js?v=20261211f"></script>
+  <script src="poomsae.js?v=20261211g"></script>
 </body>
 </html>
