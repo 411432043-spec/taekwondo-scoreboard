@@ -272,7 +272,7 @@ function initLauncher() {
       e.preventDefault();
       initPmAudio();
       window.open(
-        "poomsae.html#scoreboard",
+        "poomsae.html?v=20261211c#scoreboard",
         "TKD_Poomsae_Scoreboard",
         "width=1280,height=720,menubar=no,toolbar=no,location=no,status=no"
       );
@@ -331,7 +331,8 @@ function initControl() {
   // Poll mobile judge submissions every 400ms
   ctrlPollInterval = setInterval(pollJudgeSubmissions, 400);
 
-  // Local countdown timer tick
+  // Local countdown timer tick + 1s sync heartbeat while running
+  let lastTimerSyncMs = 0;
   ctrlTimerInterval = setInterval(() => {
     if (!pmState.timerRunning) return;
     const rem = getLiveRemainingSeconds(pmState);
@@ -351,6 +352,10 @@ function initControl() {
         logControlEvent("⏰ 演練倒數時間結束 (0:00)！", "highlight");
       }
       renderControlDOM();
+      broadcastPoomsaeState();
+    } else if (Date.now() - lastTimerSyncMs >= 1000) {
+      lastTimerSyncMs = Date.now();
+      pmState.timerRemaining = rem;
       broadcastPoomsaeState();
     }
   }, 150);
@@ -599,6 +604,7 @@ function togglePmTimer() {
     overtimeAlerted = false;
     pmState.timerRunning = true;
     pmState.timerEndTime = Date.now() + pmState.timerRemaining * 1000;
+    pmState.scoreRevealed = false;
     pmState.showOverlay = "none";
     logControlEvent(`演練倒數開始 (${formatTimer(pmState.timerRemaining)})`);
   }
@@ -1128,6 +1134,14 @@ function broadcastPoomsaeSound(sound) {
 // ==========================================================================
 let sbInitialized = false;
 let sbLastTimestamp = 0;
+let localSbEndTime = null;
+
+function getScoreboardRemainingSeconds() {
+  if (pmState.timerRunning && localSbEndTime) {
+    return Math.max(0, (localSbEndTime - Date.now()) / 1000);
+  }
+  return getLiveRemainingSeconds(pmState);
+}
 
 function initScoreboard() {
   if (sbInitialized) {
@@ -1139,8 +1153,9 @@ function initScoreboard() {
   try {
     const saved = localStorage.getItem("tkd_poomsae_state");
     if (saved) {
-      pmState = Object.assign({}, pmState, JSON.parse(saved));
-      if (pmState.division === "個人公認品勢組") pmState.division = "";
+      const parsed = JSON.parse(saved);
+      if (parsed.division === "個人公認品勢組") parsed.division = "";
+      applyScoreboardState(parsed);
     }
   } catch (e) {}
 
@@ -1157,6 +1172,15 @@ function initScoreboard() {
     }
   };
 
+  // Instant same-origin localStorage sync fallback
+  window.addEventListener("storage", (e) => {
+    if (e.key === "tkd_poomsae_state" && e.newValue) {
+      try {
+        applyScoreboardState(JSON.parse(e.newValue));
+      } catch (err) {}
+    }
+  });
+
   // Fallback server polling for cross-device / external monitor sync
   setInterval(() => {
     fetch("/api/poomsae/state")
@@ -1167,22 +1191,41 @@ function initScoreboard() {
       .catch(() => {});
   }, 800);
 
-  // Smooth local countdown timer loop
+  // Smooth local countdown timer loop (100ms)
   setInterval(() => {
     if (!pmState.timerRunning) return;
     const el = document.getElementById("sb-big-timer");
     if (!el) return;
-    const rem = getLiveRemainingSeconds(pmState);
+    const rem = getScoreboardRemainingSeconds();
     el.textContent = formatTimer(rem);
     el.classList.toggle("overtime", rem <= 10);
-  }, 150);
+  }, 100);
 }
 
 function applyScoreboardState(incoming) {
-  if (incoming.timestamp && incoming.timestamp < sbLastTimestamp) return;
+  if (!incoming) return;
+  if (incoming.timestamp && incoming.timestamp <= sbLastTimestamp) return;
   const wasRevealed = pmState.scoreRevealed;
+  const wasRunning = Boolean(pmState.timerRunning);
   if (incoming.timestamp) sbLastTimestamp = incoming.timestamp;
-  pmState = incoming;
+  pmState = Object.assign({}, pmState, incoming);
+
+  // Clock-skew-proof local countdown target calculation
+  if (pmState.timerRunning) {
+    let senderRem;
+    if (pmState.timerEndTime && pmState.timestamp) {
+      senderRem = Math.max(0, (pmState.timerEndTime - pmState.timestamp) / 1000);
+    } else {
+      senderRem = typeof pmState.timerRemaining === "number" ? pmState.timerRemaining : (pmState.timerDuration || 90);
+    }
+    const computedEnd = Date.now() + senderRem * 1000;
+    if (!localSbEndTime || !wasRunning || Math.abs(localSbEndTime - computedEnd) >= 1500) {
+      localSbEndTime = computedEnd;
+    }
+  } else {
+    localSbEndTime = null;
+  }
+
   renderScoreboardDOM();
   if (!wasRevealed && pmState.scoreRevealed) {
     playRevealChime();
@@ -1281,7 +1324,7 @@ function renderScoreboardDOM() {
     liveStage.style.display = "flex";
     revealStage.style.display = "none";
 
-    const rem = getLiveRemainingSeconds(pmState);
+    const rem = getScoreboardRemainingSeconds();
     const bigTimer = document.getElementById("sb-big-timer");
     bigTimer.textContent = formatTimer(rem);
     bigTimer.classList.toggle("overtime", rem <= 10);
