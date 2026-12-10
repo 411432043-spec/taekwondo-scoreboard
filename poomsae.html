@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>跆拳道品勢電子計分系統 - WT Poomsae Scoring System</title>
-  <link rel="stylesheet" href="poomsae.css?v=20261211c">
+  <link rel="stylesheet" href="poomsae.css?v=20261211d">
 </head>
 <body>
 
@@ -57,8 +57,8 @@
        2. SPLIT SCREEN VIEW (#split)
        ========================================================================== -->
   <div id="view-split" class="split-wrapper" style="display: none;">
-    <iframe src="poomsae.html?v=20261211c#control" class="split-pane split-left" title="Poomsae Operator Console"></iframe>
-    <iframe src="poomsae.html?v=20261211c#scoreboard" class="split-pane split-right" title="Poomsae Public Scoreboard"></iframe>
+    <iframe src="poomsae.html?v=20261211d#control" class="split-pane split-left" title="Poomsae Operator Console"></iframe>
+    <iframe src="poomsae.html?v=20261211d#scoreboard" class="split-pane split-right" title="Poomsae Public Scoreboard"></iframe>
   </div>
 
   <!-- ==========================================================================
@@ -410,13 +410,10 @@
 
     <!-- Main Stage -->
     <main class="sb-stage">
-      <!-- Live Performance / Judge Submission Lamps Stage -->
+      <!-- Live Performance Countdown Stage -->
       <div id="sb-live-stage" class="sb-live-stage">
-        <div id="sb-live-status" class="sb-live-status-text">PERFORMANCE &amp; SCORING IN PROGRESS</div>
+        <div id="sb-live-status" class="sb-live-status-text">PERFORMANCE IN PROGRESS</div>
         <div id="sb-big-timer" class="sb-big-timer">1:30</div>
-        <div id="sb-judge-lamps" class="sb-judge-lamps">
-          <!-- J1..J5/J7 lamps -->
-        </div>
       </div>
 
       <!-- Score Reveal Stage -->
@@ -501,6 +498,6 @@
   </div>
 
   <script src="qrcode.min.js"></script>
-  <script src="poomsae.js?v=20261211c"></script>
+  <script src="poomsae.js?v=20261211d"></script>
 </body>
 </html>

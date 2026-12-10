@@ -272,7 +272,7 @@ function initLauncher() {
       e.preventDefault();
       initPmAudio();
       window.open(
-        "poomsae.html?v=20261211c#scoreboard",
+        "poomsae.html?v=20261211d#scoreboard",
         "TKD_Poomsae_Scoreboard",
         "width=1280,height=720,menubar=no,toolbar=no,location=no,status=no"
       );
@@ -417,17 +417,24 @@ function syncFormFromState() {
 }
 
 function bindControlEvents() {
-  // Corner switches
-  document.getElementById("btn-corner-blue").onclick = () => {
-    pmState.corner = "blue";
+  // Corner switches (auto-clear or load corner's own P1/P2 scores)
+  const switchCorner = (targetCorner) => {
+    if (pmState.corner === targetCorner) return;
+    pmState.corner = targetCorner;
+    if (pmState.mode === "pk") {
+      const sideData = pmState.pk[targetCorner] || { p1: null, p2: null };
+      pmState.currentPoomsaeScores = { 1: sideData.p1 || null, 2: sideData.p2 || null };
+    } else {
+      pmState.currentPoomsaeScores = { 1: null, 2: null };
+    }
+    pmState.poomsaeIndex = 1;
+    pmState.scoreRevealed = false;
+    syncActivePoomsaeName();
     syncFormFromState();
     applyAthleteSettings(false);
   };
-  document.getElementById("btn-corner-red").onclick = () => {
-    pmState.corner = "red";
-    syncFormFromState();
-    applyAthleteSettings(false);
-  };
+  document.getElementById("btn-corner-blue").onclick = () => switchCorner("blue");
+  document.getElementById("btn-corner-red").onclick = () => switchCorner("red");
 
   // Pre-select Poomsae 1 & Poomsae 2 dropdowns
   document.getElementById("cfg-poomsae1-select").onchange = (e) => {
@@ -558,15 +565,42 @@ function applyAthleteSettings(showLog = true) {
       }
     }
   }
-  pmState.athleteName = document.getElementById("cfg-athlete-name").value.trim();
-  pmState.athleteTeam = document.getElementById("cfg-athlete-team").value.trim();
+  const prevName = pmState.athleteName || "";
+  const prevTeam = pmState.athleteTeam || "";
+  const nextName = document.getElementById("cfg-athlete-name").value.trim();
+  const nextTeam = document.getElementById("cfg-athlete-team").value.trim();
+  const athleteChanged = (nextName !== prevName || nextTeam !== prevTeam);
+
+  pmState.athleteName = nextName;
+  pmState.athleteTeam = nextTeam;
   pmState.poomsae1Name = readPoomsaeDropdown("cfg-poomsae1-select", "cfg-poomsae1-custom", false);
   pmState.poomsae2Name = readPoomsaeDropdown("cfg-poomsae2-select", "cfg-poomsae2-custom", true);
+
+  if (athleteChanged) {
+    // Auto-clear top-right P1/P2/AVG when switching to a different athlete (or load their existing scores if returning)
+    let matched = null;
+    if (pmState.mode === "pk") {
+      const side = pmState.pk[pmState.corner === "red" ? "red" : "blue"];
+      if (side && side.name === nextName && side.team === nextTeam) matched = side;
+    } else if (nextName) {
+      matched = (pmState.rankings || []).find(r => r.name === nextName && r.team === nextTeam) || null;
+    }
+    pmState.currentPoomsaeScores = matched
+      ? { 1: matched.p1 || null, 2: matched.p2 || null }
+      : { 1: null, 2: null };
+    pmState.poomsaeIndex = 1;
+    pmState.scoreRevealed = false;
+    pmState.timerRunning = false;
+    pmState.timerRemaining = pmState.timerDuration || 90;
+    pmState.timerEndTime = null;
+    overtimeAlerted = false;
+  }
+
   syncActivePoomsaeName();
 
   if (showLog) {
     const p2Text = pmState.poomsae2Name ? ` / 第2品勢: ${pmState.poomsae2Name}` : "（單品勢）";
-    logControlEvent(`已更新設定：${pmState.athleteName || "(未命名)"} · 第1品勢: ${pmState.poomsae1Name}${p2Text}`);
+    logControlEvent(`已更新設定：${pmState.athleteName || "(未命名)"} · 第1品勢: ${pmState.poomsae1Name}${p2Text}${athleteChanged ? "（已自動清零成績與計時）" : ""}`);
   }
   renderControlDOM();
   broadcastPoomsaeState();
@@ -1335,22 +1369,8 @@ function renderScoreboardDOM() {
     } else if (calc.submittedCount >= pmState.judgeCount) {
       statusEl.textContent = "ALL JUDGES SUBMITTED";
     } else {
-      statusEl.textContent = `JUDGES SCORING (${calc.submittedCount} / ${pmState.judgeCount})`;
+      statusEl.textContent = "READY";
     }
-
-    const lamps = document.getElementById("sb-judge-lamps");
-    let lHtml = "";
-    for (let i = 1; i <= pmState.judgeCount; i++) {
-      const j = pmState.judges && pmState.judges[String(i)];
-      const isSub = Boolean(j && j.submitted);
-      lHtml += `
-        <div class="sb-lamp ${isSub ? "submitted" : ""}">
-          <div class="sb-lamp-title">J${i}</div>
-          <div class="sb-lamp-state">${isSub ? "✓ SUBMITTED" : "SCORING..."}</div>
-        </div>
-      `;
-    }
-    lamps.innerHTML = lHtml;
   }
 
   // Overlays (Ranking / PK)
