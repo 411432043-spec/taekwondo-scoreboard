@@ -42,9 +42,9 @@ let pmState = {
   // Judge submissions map: { "1": { judge, accuracy, presentation, presSpeed, presRhythm, presEnergy, total, minorCount, majorCount, submitted, status }, ... }
   judges: {},
 
-  // Reveal & overlay states
+  // Reveal & overlay states (Default to ranking board before any athlete takes stage)
   scoreRevealed: false,
-  showOverlay: "none", // "none" | "ranking" | "pk"
+  showOverlay: "ranking", // "none" | "ranking" | "pk"
 
   // Current athlete's 2-poomsae running scores (for quick display before/after recording)
   currentPoomsaeScores: {
@@ -291,7 +291,7 @@ function initLauncher() {
       e.preventDefault();
       initPmAudio();
       window.open(
-        "poomsae.html?v=20261211h#scoreboard",
+        "poomsae.html?v=20261211m#scoreboard",
         "TKD_Poomsae_Scoreboard",
         "width=1280,height=720,menubar=no,toolbar=no,location=no,status=no"
       );
@@ -335,6 +335,10 @@ function initControl() {
       if (pmState.division === "個人公認品勢組") pmState.division = "";
       if (!pmState.poomsae1Name) pmState.poomsae1Name = pmState.poomsaeName || "高麗 (Koryo)";
       if (typeof pmState.poomsae2Name !== "string") pmState.poomsae2Name = "金剛 (Keumgang)";
+      // If no athlete is on stage yet, default to the Ranking/PK standby screen
+      if (!pmState.athleteName && !pmState.scoreRevealed && !pmState.timerRunning && pmState.showOverlay === "none") {
+        pmState.showOverlay = pmState.mode === "pk" ? "pk" : "ranking";
+      }
       syncActivePoomsaeName();
     }
   } catch (e) {}
@@ -603,7 +607,9 @@ function bindControlEvents() {
   document.getElementById("btn-clear-ranking").onclick = () => {
     if (confirm("確定要清空所有排名榜成績紀錄嗎？")) {
       pmState.rankings = [];
-      pmState.showOverlay = "none";
+      if (!pmState.athleteName) {
+        pmState.showOverlay = "ranking";
+      }
       logControlEvent("已清空排名榜紀錄");
       renderControlDOM();
       broadcastPoomsaeState();
@@ -680,6 +686,12 @@ function applyAthleteSettings(showLog = true) {
     pmState.timerRemaining = pmState.timerDuration || 90;
     pmState.timerEndTime = null;
     overtimeAlerted = false;
+    if (nextName) {
+      // Athlete is now taking the stage -> leave standby Ranking screen
+      pmState.showOverlay = "none";
+    }
+  } else if (showLog && nextName && pmState.showOverlay !== "none") {
+    pmState.showOverlay = "none";
   }
 
   syncActivePoomsaeName();
@@ -936,7 +948,7 @@ function resetPoomsaeAll() {
   pmState.deduction = 0;
   pmState.judges = {};
   pmState.scoreRevealed = false;
-  pmState.showOverlay = "none";
+  pmState.showOverlay = pmState.mode === "pk" ? "pk" : "ranking";
   pmState.currentPoomsaeScores = { 1: null, 2: null };
   pmState.rankings = [];
   pmState.pk = {
@@ -1528,6 +1540,9 @@ function initScoreboard() {
     if (saved) {
       const parsed = JSON.parse(saved);
       if (parsed.division === "個人公認品勢組") parsed.division = "";
+      if (!parsed.athleteName && !parsed.scoreRevealed && !parsed.timerRunning && parsed.showOverlay === "none") {
+        parsed.showOverlay = parsed.mode === "pk" ? "pk" : "ranking";
+      }
       applyScoreboardState(parsed);
     }
   } catch (e) {}
@@ -1837,11 +1852,16 @@ function renderScoreboardDOM() {
   }
 
   const hudNext = document.getElementById("sb-hud-next");
+  const hudP1Name = document.getElementById("sb-hud-p1-name");
   const hudNextName = document.getElementById("sb-hud-next-name");
   if (hudNext && hudNextName) {
-    const showNextP2 = !isRevealActive && Boolean(pmState.poomsae2Name) && (pmState.poomsaeIndex === 1 || pmState.restActive);
-    if (showNextP2) {
+    const showP1ToP2 = !isRevealActive && Boolean(pmState.poomsae1Name) && Boolean(pmState.poomsae2Name);
+    if (showP1ToP2) {
       hudNext.style.display = "inline-flex";
+      if (hudP1Name) {
+        hudP1Name.textContent = toEnglishPoomsaeName(pmState.poomsae1Name);
+        hudP1Name.classList.toggle("is-done", pmState.poomsaeIndex === 2 && pmState.showOverlay === "none");
+      }
       hudNextName.textContent = toEnglishPoomsaeName(pmState.poomsae2Name);
     } else {
       hudNext.style.display = "none";

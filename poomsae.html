@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>跆拳道品勢電子計分系統 - WT Poomsae Scoring System</title>
-  <link rel="stylesheet" href="poomsae.css?v=20261211h">
+  <link rel="stylesheet" href="poomsae.css?v=20261211m">
 </head>
 <body>
 
@@ -57,8 +57,8 @@
        2. SPLIT SCREEN VIEW (#split)
        ========================================================================== -->
   <div id="view-split" class="split-wrapper" style="display: none;">
-    <iframe src="poomsae.html?v=20261211h#control" class="split-pane split-left" title="Poomsae Operator Console"></iframe>
-    <iframe src="poomsae.html?v=20261211h#scoreboard" class="split-pane split-right" title="Poomsae Public Scoreboard"></iframe>
+    <iframe src="poomsae.html?v=20261211m#control" class="split-pane split-left" title="Poomsae Operator Console"></iframe>
+    <iframe src="poomsae.html?v=20261211m#scoreboard" class="split-pane split-right" title="Poomsae Public Scoreboard"></iframe>
   </div>
 
   <!-- ==========================================================================
@@ -491,8 +491,8 @@
       </div>
     </main>
 
-    <!-- Overlay A: Cut-off Ranking Leaderboard -->
-    <div id="sb-overlay-ranking" class="sb-overlay">
+    <!-- Overlay A: Cut-off Ranking Leaderboard (Default screen before any athlete takes stage) -->
+    <div id="sb-overlay-ranking" class="sb-overlay show">
       <div class="sb-overlay-header">
         <div class="sb-overlay-title">RANKING</div>
         <div id="sb-overlay-division" style="font-size:1.4rem;font-weight:800;color:#cbd5e1;"></div>
@@ -542,13 +542,14 @@
       <div id="sb-pk-reason" class="sb-pk-reason"></div>
     </div>
 
-    <!-- Permanent Top-Most HUD Layer (z-index: 9999): Rest Countdown (Bottom-Left) & Next Poomsae >> (Bottom-Right) -->
+    <!-- Permanent Top-Most HUD Layer (z-index: 9999): Rest Countdown (Bottom-Left) & P1 >> P2 (Bottom-Right) -->
     <div id="sb-persistent-hud" class="sb-persistent-hud">
       <div id="sb-hud-rest" class="sb-hud-pill sb-hud-rest" style="display:none;">
         <span class="sb-hud-rest-label">REST</span>
         <span id="sb-hud-rest-time" class="sb-hud-rest-time">1:00</span>
       </div>
       <div id="sb-hud-next" class="sb-hud-pill sb-hud-next" style="display:none;">
+        <span id="sb-hud-p1-name" class="sb-hud-p1-name">KORYO</span>
         <span class="sb-hud-arrows">&gt;&gt;</span>
         <span id="sb-hud-next-name" class="sb-hud-next-name">KEUMGANG</span>
       </div>
@@ -556,6 +557,6 @@
   </div>
 
   <script src="qrcode.min.js"></script>
-  <script src="poomsae.js?v=20261211h"></script>
+  <script src="poomsae.js?v=20261211m"></script>
 </body>
 </html>
