@@ -22,9 +22,19 @@ app.get('/api/ip', (req, res) => {
 // ==========================================================================
 // Kyorugi (對打) Endpoints
 // ==========================================================================
+// Helper: determine whether Kyorugi judge presses are currently accepted
+function isKyorugiScoringAllowed(st) {
+  if (!st) return false;
+  if (st.deviceTest && st.deviceTest.active) return true;
+  return Boolean(st.timerRunning && !st.isRest && !st.matchOver);
+}
+
 // Endpoint for mobile devices to submit referee presses
 app.get('/api/press', (req, res) => {
   const { judge, color, points } = req.query;
+  if (matchState && !isKyorugiScoringAllowed(matchState)) {
+    return res.send('paused');
+  }
   if (judge && color) {
     pendingPresses.push(`${judge}:${color}:${points || 2}`);
   }
@@ -41,6 +51,10 @@ app.get('/api/poll', (req, res) => {
 // Save the latest scoreboard state on the server
 app.post('/api/state', (req, res) => {
   matchState = req.body;
+  // Drop any queued presses whenever scoring is paused/stopped (outside device test)
+  if (matchState && !isKyorugiScoringAllowed(matchState)) {
+    pendingPresses = [];
+  }
   res.send('ok');
 });
 

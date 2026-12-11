@@ -208,7 +208,46 @@
       flex-direction: column;
       flex-grow: 1;
       gap: 6px;
-      height: calc(100% - 46px);
+      height: calc(100% - 76px);
+      transition: opacity 0.15s ease, filter 0.15s ease;
+    }
+
+    .pad-container.locked {
+      opacity: 0.42;
+      filter: grayscale(0.45);
+    }
+
+    .pad-container.locked .score-btn {
+      cursor: not-allowed;
+    }
+
+    .match-lock-banner {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 26px;
+      margin-bottom: 6px;
+      border-radius: 8px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+      background: rgba(245, 158, 11, 0.18);
+      border: 1px solid rgba(251, 191, 36, 0.65);
+      color: #fde68a;
+      flex-shrink: 0;
+    }
+
+    .match-lock-banner.live {
+      background: rgba(16, 185, 129, 0.16);
+      border-color: rgba(52, 211, 153, 0.65);
+      color: #6ee7b7;
+    }
+
+    .match-lock-banner.test {
+      background: rgba(59, 130, 246, 0.2);
+      border-color: rgba(96, 165, 250, 0.7);
+      color: #93c5fd;
     }
 
     .score-row {
@@ -320,6 +359,11 @@
       opacity: 1;
       transform: translateX(-50%) translateY(4px);
     }
+
+    .status-toast.warn {
+      color: #fde68a;
+      border-color: #f59e0b;
+    }
   </style>
 </head>
 <body>
@@ -355,8 +399,9 @@
         <button type="button" class="btn-change-role" onclick="resetRole()">重選席位</button>
       </div>
     </div>
+    <div id="match-lock-banner" class="match-lock-banner">⏸ 計時暫停中 · 鎖定給分（防誤觸）</div>
     
-    <div class="pad-container">
+    <div id="pad-container" class="pad-container locked">
       <!-- Row 1: 1 Point (Punch) -->
       <div class="score-row">
         <div class="row-label">1分 (拳擊)</div>
@@ -409,15 +454,15 @@
         </button>
       </div>
 
-      <!-- Row 5: 5 Points (Turning Head) -->
+      <!-- Row 5: 6 Points (Turning Head) -->
       <div class="score-row">
-        <div class="row-label turning">5分 (上端轉身 🌀)</div>
-        <button type="button" class="score-btn blue turning" data-color="blue" data-points="5">
-          +5
+        <div class="row-label turning">6分 (上端轉身 🌀)</div>
+        <button type="button" class="score-btn blue turning" data-color="blue" data-points="6">
+          +6
           <div class="score-btn-sub">藍方轉身</div>
         </button>
-        <button type="button" class="score-btn red turning" data-color="red" data-points="5">
-          +5
+        <button type="button" class="score-btn red turning" data-color="red" data-points="6">
+          +6
           <div class="score-btn-sub">紅方轉身</div>
         </button>
       </div>
@@ -432,6 +477,9 @@
     let soundEnabled = true;
     let audioCtx = null;
     let lastPressTime = 0;
+    let scoringAllowed = false;
+    let scoringStatusMode = "paused"; // "live" | "test" | "paused"
+    let toastTimer = null;
 
     // Load preferences
     const savedHaptic = localStorage.getItem("tkd_haptic");
@@ -590,17 +638,82 @@
       document.getElementById("screen-scoring").style.display = "none";
     }
 
+    function updateLockUI(mode, labelText) {
+      scoringStatusMode = mode;
+      scoringAllowed = (mode === "live" || mode === "test");
+      const banner = document.getElementById("match-lock-banner");
+      const pad = document.getElementById("pad-container");
+      if (banner) {
+        banner.classList.remove("live", "test");
+        if (mode === "live") banner.classList.add("live");
+        else if (mode === "test") banner.classList.add("test");
+        banner.textContent = labelText;
+      }
+      if (pad) {
+        pad.classList.toggle("locked", !scoringAllowed);
+      }
+    }
+
+    function pollMatchStatus() {
+      fetch("/api/state")
+        .then(res => res.ok ? res.json() : null)
+        .then(st => {
+          if (!st) {
+            updateLockUI("paused", "⏸ 等待主控台開始計時 · 鎖定給分");
+            return;
+          }
+          if (st.deviceTest && st.deviceTest.active) {
+            updateLockUI("test", "🔧 設備測試模式 · 請依序測試各分值按鍵");
+            return;
+          }
+          if (st.matchOver) {
+            updateLockUI("paused", "🏁 比賽已結束 · 鎖定給分");
+            return;
+          }
+          if (st.isRest) {
+            updateLockUI("paused", "☕ 局間休息中 · 鎖定給分");
+            return;
+          }
+          if (st.timerRunning) {
+            updateLockUI("live", "🟢 競賽計時進行中 · 可正常給分");
+          } else {
+            updateLockUI("paused", "⏸ 計時暫停中 · 鎖定給分（防誤觸）");
+          }
+        })
+        .catch(() => {});
+    }
+
     function sendScore(color, points) {
+      if (!scoringAllowed) {
+        showPausedToast();
+        return;
+      }
       // Send scoring HTTP request to server (with points query parameter)
       const url = `/api/press?judge=${currentJudge}&color=${color}&points=${points}`;
       fetch(url)
         .then(res => res.text())
         .then(data => {
+          if (data && data.trim() === "paused") {
+            updateLockUI("paused", "⏸ 計時暫停中 · 鎖定給分（防誤觸）");
+            showPausedToast();
+            return;
+          }
           showToast(points, color);
         })
         .catch(err => {
           console.error("Score submit failed:", err);
         });
+    }
+
+    function showPausedToast() {
+      const toast = document.getElementById("toast");
+      if (!toast) return;
+      toast.textContent = "⏸ 主控台計時暫停中，無法送出分數";
+      toast.classList.add("warn", "show");
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.remove("show", "warn");
+      }, 850);
     }
 
     function showToast(points, color) {
@@ -609,10 +722,12 @@
       const colorText = color === "blue" ? "藍方" : "紅方";
       let pointName = `+${points} 分`;
       if (points === 4) pointName = "+4 分 (中端轉身 🌀)";
-      else if (points === 5) pointName = "+5 分 (上端轉身 🌀)";
+      else if (points === 6) pointName = "+6 分 (上端轉身 🌀)";
+      toast.classList.remove("warn");
       toast.textContent = `✓ J${currentJudge || ''} 給分: ${colorText} ${pointName}`;
       toast.classList.add("show");
-      setTimeout(() => {
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
         toast.classList.remove("show");
       }, 500);
     }
@@ -629,6 +744,11 @@
           const now = Date.now();
           if (now - lastPressTime < 100) return; // Prevent double trigger
           lastPressTime = now;
+
+          if (!scoringAllowed) {
+            showPausedToast();
+            return;
+          }
 
           btn.classList.add("pressed");
           triggerHaptic(points);
@@ -661,6 +781,8 @@
       document.body.addEventListener("touchstart", () => {}, { passive: true });
       initButtonEvents();
       updateSettingPills();
+      pollMatchStatus();
+      setInterval(pollMatchStatus, 300);
     });
   </script>
 </body>

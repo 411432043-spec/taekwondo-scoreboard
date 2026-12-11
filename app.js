@@ -79,9 +79,9 @@ let state = {
     round: 1,
     currentJudge: 1, // 1 (J1), 2 (J2), 3 (J3), 4 (All Ready)
     results: {
-      1: { blue: { 1: false, 2: false, 3: false, 4: false, 5: false }, red: { 1: false, 2: false, 3: false, 4: false, 5: false }, completed: false },
-      2: { blue: { 1: false, 2: false, 3: false, 4: false, 5: false }, red: { 1: false, 2: false, 3: false, 4: false, 5: false }, completed: false },
-      3: { blue: { 1: false, 2: false, 3: false, 4: false, 5: false }, red: { 1: false, 2: false, 3: false, 4: false, 5: false }, completed: false }
+      1: { blue: { 1: false, 2: false, 3: false, 4: false, 6: false }, red: { 1: false, 2: false, 3: false, 4: false, 6: false }, completed: false },
+      2: { blue: { 1: false, 2: false, 3: false, 4: false, 6: false }, red: { 1: false, 2: false, 3: false, 4: false, 6: false }, completed: false },
+      3: { blue: { 1: false, 2: false, 3: false, 4: false, 6: false }, red: { 1: false, 2: false, 3: false, 4: false, 6: false }, completed: false }
     }
   },
 
@@ -101,20 +101,22 @@ let state = {
 };
 
 // Referee Keypress Tracker (Operator Side)
+const VALID_POINT_VALUES = [1, 2, 3, 4, 6];
+
 let judgePresses = {
   blue: {
     1: { 1: 0, 2: 0, 3: 0 },
     2: { 1: 0, 2: 0, 3: 0 },
     3: { 1: 0, 2: 0, 3: 0 },
     4: { 1: 0, 2: 0, 3: 0 },
-    5: { 1: 0, 2: 0, 3: 0 }
+    6: { 1: 0, 2: 0, 3: 0 }
   },
   red: {
     1: { 1: 0, 2: 0, 3: 0 },
     2: { 1: 0, 2: 0, 3: 0 },
     3: { 1: 0, 2: 0, 3: 0 },
     4: { 1: 0, 2: 0, 3: 0 },
-    5: { 1: 0, 2: 0, 3: 0 }
+    6: { 1: 0, 2: 0, 3: 0 }
   }
 };
 
@@ -124,14 +126,14 @@ let consumedPresses = {
     2: { 1: false, 2: false, 3: false },
     3: { 1: false, 2: false, 3: false },
     4: { 1: false, 2: false, 3: false },
-    5: { 1: false, 2: false, 3: false }
+    6: { 1: false, 2: false, 3: false }
   },
   red: {
     1: { 1: false, 2: false, 3: false },
     2: { 1: false, 2: false, 3: false },
     3: { 1: false, 2: false, 3: false },
     4: { 1: false, 2: false, 3: false },
-    5: { 1: false, 2: false, 3: false }
+    6: { 1: false, 2: false, 3: false }
   }
 };
 
@@ -273,7 +275,7 @@ function playPointSound(points = 2) {
   try {
     const now = audioCtx.currentTime;
     if (points >= 3) {
-      // 3~5 points (上端頭部 / 轉身技術): 雙重「啪-啪」乾脆爆發連擊
+      // 3~6 points (上端頭部 / 轉身技術): 雙重「啪-啪」乾脆爆發連擊
       playSinglePaSound(audioCtx, now, 0.9);
       playSinglePaSound(audioCtx, now + 0.065, 1.05);
     } else {
@@ -454,7 +456,7 @@ function initLauncher() {
     e.preventDefault();
     initAudio();
     // Open scoreboard in popup window
-    const popup = window.open(window.location.pathname + "#scoreboard", "ScoreboardDisplay", "width=1200,height=800");
+    const popup = window.open(window.location.pathname + "?v=20261211k#scoreboard", "ScoreboardDisplay", "width=1200,height=800");
     if (!popup) {
       alert("Popup blocked! Please allow popups to open the dual window scoreboard, or use Split Screen Mode.");
     }
@@ -470,8 +472,8 @@ function initSplit() {
   const pane1 = document.getElementById("split-control-pane");
   const pane2 = document.getElementById("split-scoreboard-pane");
   
-  pane1.src = window.location.pathname + "#control";
-  pane2.src = window.location.pathname + "#scoreboard";
+  pane1.src = window.location.pathname + "?v=20261211k#control";
+  pane2.src = window.location.pathname + "?v=20261211k#scoreboard";
 }
 
 // ==========================================================================
@@ -1235,6 +1237,13 @@ function processJudgeScoring(judgeIndex, color, points, deviceType = "Mobile") {
     handleDeviceTestInput(judgeIndex, color, points, deviceType);
     return;
   }
+
+  // Block judge scoring whenever match timer is paused, in rest, or match is over
+  if (!state.timerRunning || state.isRest || state.matchOver) {
+    logEvent(`⛔ 計時暫停中，已擋下裁判 J${judgeIndex} (${color.toUpperCase()} +${points}pt, ${deviceType})`);
+    return;
+  }
+
   // Record judge hit into kick history
   recordJudgeHit(judgeIndex, color, points);
 
@@ -1356,8 +1365,8 @@ function handleDeviceTestInput(judgeIndex, color, points, deviceType = "Mobile")
   
   if (!state.deviceTest.results[judgeIndex]) {
     state.deviceTest.results[judgeIndex] = {
-      blue: { 1: false, 2: false, 3: false, 4: false, 5: false },
-      red: { 1: false, 2: false, 3: false, 4: false, 5: false },
+      blue: { 1: false, 2: false, 3: false, 4: false, 6: false },
+      red: { 1: false, 2: false, 3: false, 4: false, 6: false },
       completed: false
     };
   }
@@ -1378,8 +1387,8 @@ function handleDeviceTestInput(judgeIndex, color, points, deviceType = "Mobile")
 
   // Check if judge has tested their buttons
   const jResults = state.deviceTest.results[judgeIndex];
-  const blueTested = Object.values(jResults.blue).filter(Boolean).length;
-  const redTested = Object.values(jResults.red).filter(Boolean).length;
+  const blueTested = VALID_POINT_VALUES.filter(p => Boolean(jResults.blue && jResults.blue[p])).length;
+  const redTested = VALID_POINT_VALUES.filter(p => Boolean(jResults.red && jResults.red[p])).length;
   const totalTested = blueTested + redTested;
 
   // Passed when: all 10 buttons tested, or keyboard tested both blue and red
@@ -1432,9 +1441,9 @@ function startDeviceTest(roundNum = null) {
   state.deviceTest.allPassedTriggered = false;
   state.deviceTest.round = roundNum || state.currentRound || 1;
   state.deviceTest.results = {
-    1: { blue: { 1: false, 2: false, 3: false, 4: false, 5: false }, red: { 1: false, 2: false, 3: false, 4: false, 5: false }, completed: false },
-    2: { blue: { 1: false, 2: false, 3: false, 4: false, 5: false }, red: { 1: false, 2: false, 3: false, 4: false, 5: false }, completed: false },
-    3: { blue: { 1: false, 2: false, 3: false, 4: false, 5: false }, red: { 1: false, 2: false, 3: false, 4: false, 5: false }, completed: false }
+    1: { blue: { 1: false, 2: false, 3: false, 4: false, 6: false }, red: { 1: false, 2: false, 3: false, 4: false, 6: false }, completed: false },
+    2: { blue: { 1: false, 2: false, 3: false, 4: false, 6: false }, red: { 1: false, 2: false, 3: false, 4: false, 6: false }, completed: false },
+    3: { blue: { 1: false, 2: false, 3: false, 4: false, 6: false }, red: { 1: false, 2: false, 3: false, 4: false, 6: false }, completed: false }
   };
   
   logEvent(`[DEVICE TEST] Round ${state.deviceTest.round} Equipment Test Started (All Judges)`);
@@ -1494,9 +1503,9 @@ function resetDeviceTestState() {
   if (!state.deviceTest) return;
   state.deviceTest.allPassedTriggered = false;
   state.deviceTest.results = {
-    1: { blue: { 1: false, 2: false, 3: false, 4: false, 5: false }, red: { 1: false, 2: false, 3: false, 4: false, 5: false }, completed: false },
-    2: { blue: { 1: false, 2: false, 3: false, 4: false, 5: false }, red: { 1: false, 2: false, 3: false, 4: false, 5: false }, completed: false },
-    3: { blue: { 1: false, 2: false, 3: false, 4: false, 5: false }, red: { 1: false, 2: false, 3: false, 4: false, 5: false }, completed: false }
+    1: { blue: { 1: false, 2: false, 3: false, 4: false, 6: false }, red: { 1: false, 2: false, 3: false, 4: false, 6: false }, completed: false },
+    2: { blue: { 1: false, 2: false, 3: false, 4: false, 6: false }, red: { 1: false, 2: false, 3: false, 4: false, 6: false }, completed: false },
+    3: { blue: { 1: false, 2: false, 3: false, 4: false, 6: false }, red: { 1: false, 2: false, 3: false, 4: false, 6: false }, completed: false }
   };
   logEvent("[DEVICE TEST] Reset All Keys");
   renderDeviceTestDOM();
@@ -1587,8 +1596,8 @@ function renderDeviceTestDOM() {
 
     let testedCount = 0;
 
-    // Render blue buttons 1..5
-    for (let pts = 1; pts <= 5; pts++) {
+    // Render blue buttons (1, 2, 3, 4, 6)
+    for (const pts of VALID_POINT_VALUES) {
       const isTested = Boolean(jRes.blue && jRes.blue[pts]);
       if (isTested) testedCount++;
       const btn = document.getElementById(`devtest-btn-${j}-blue-${pts}`);
@@ -1599,8 +1608,8 @@ function renderDeviceTestDOM() {
       }
     }
 
-    // Render red buttons 1..5
-    for (let pts = 1; pts <= 5; pts++) {
+    // Render red buttons (1, 2, 3, 4, 6)
+    for (const pts of VALID_POINT_VALUES) {
       const isTested = Boolean(jRes.red && jRes.red[pts]);
       if (isTested) testedCount++;
       const btn = document.getElementById(`devtest-btn-${j}-red-${pts}`);
@@ -2320,8 +2329,8 @@ window.checkAutoEarlyTermination = checkAutoEarlyTermination;
 
 function updateSuperiorityLead() {
   // WT Competition Rules (Article 15 - Decision of Superiority):
-  // 1. Most points / count scored by turning kicks (4pt & 5pt)
-  // 2. High-value techniques: Head kicks (3pt & 5pt)
+  // 1. Most points / count scored by turning kicks (4pt & 6pt)
+  // 2. High-value techniques: Head kicks (3pt & 6pt)
   // 3. Higher number of registered hits (HITS)
   // 4. Fewer penalties (GAM-JEOM)
   // 5. Complete tie: 0 vs 0
@@ -2340,7 +2349,7 @@ function updateSuperiorityLead() {
     return;
   }
 
-  // Tier 2: Head kicks (3pt & 5pt)
+  // Tier 2: Head kicks (3pt & 6pt)
   const blueHead = state.blueHead || 0;
   const redHead = state.redHead || 0;
   if (blueHead !== redHead) {
@@ -2437,10 +2446,10 @@ function checkConsensus(judgeIndex, color, points) {
     state[`${color}Hits`]++;
     
     // Track technical categories for WT Superiority
-    if (points === 4 || points === 5) {
+    if (points === 4 || points === 6) {
       state[`${color}Turning`] = (state[`${color}Turning`] || 0) + 1;
     }
-    if (points === 3 || points === 5) {
+    if (points === 3 || points === 6) {
       state[`${color}Head`] = (state[`${color}Head`] || 0) + 1;
     }
 
@@ -2457,7 +2466,7 @@ function checkConsensus(judgeIndex, color, points) {
 
     let pointDesc = `+${points}pt`;
     if (points === 4) pointDesc = "中端轉身 +4pt 🌀";
-    else if (points === 5) pointDesc = "上端轉身 +5pt 🌀";
+    else if (points === 6) pointDesc = "上端轉身 +6pt 🌀";
     else if (points === 3) pointDesc = "上端頭部 +3pt";
     else if (points === 2) pointDesc = "中端軀幹 +2pt";
     else if (points === 1) pointDesc = "拳擊 +1pt";
@@ -2803,21 +2812,21 @@ function resetMatchFully() {
     state.timerEndTime = null;
     state.timestamp = Date.now();
     
-    // Clear judge records for points 1-5
+    // Clear judge records for points 1, 2, 3, 4, 6
     judgePresses = {
       blue: {
         1: { 1: 0, 2: 0, 3: 0 },
         2: { 1: 0, 2: 0, 3: 0 },
         3: { 1: 0, 2: 0, 3: 0 },
         4: { 1: 0, 2: 0, 3: 0 },
-        5: { 1: 0, 2: 0, 3: 0 }
+        6: { 1: 0, 2: 0, 3: 0 }
       },
       red: {
         1: { 1: 0, 2: 0, 3: 0 },
         2: { 1: 0, 2: 0, 3: 0 },
         3: { 1: 0, 2: 0, 3: 0 },
         4: { 1: 0, 2: 0, 3: 0 },
-        5: { 1: 0, 2: 0, 3: 0 }
+        6: { 1: 0, 2: 0, 3: 0 }
       }
     };
     
@@ -2827,14 +2836,14 @@ function resetMatchFully() {
         2: { 1: false, 2: false, 3: false },
         3: { 1: false, 2: false, 3: false },
         4: { 1: false, 2: false, 3: false },
-        5: { 1: false, 2: false, 3: false }
+        6: { 1: false, 2: false, 3: false }
       },
       red: {
         1: { 1: false, 2: false, 3: false },
         2: { 1: false, 2: false, 3: false },
         3: { 1: false, 2: false, 3: false },
         4: { 1: false, 2: false, 3: false },
-        5: { 1: false, 2: false, 3: false }
+        6: { 1: false, 2: false, 3: false }
       }
     };
     
