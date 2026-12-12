@@ -117,6 +117,44 @@ function playOvertimeAlert() {
   playToneNote(440, "square", 0.22, 0.24, 0.18);
 }
 
+// Distinct Arena Buzzer / Horn when 60s Rest Timer ends (completely different from Score Reveal Chime)
+function playRestEndSound() {
+  initPmAudio();
+  if (!pmAudioCtx) return;
+  try {
+    const now = pmAudioCtx.currentTime;
+    const duration = 1.25;
+
+    const filter = pmAudioCtx.createBiquadFilter();
+    filter.type = "lowpass";
+    filter.frequency.setValueAtTime(780, now);
+
+    const masterGain = pmAudioCtx.createGain();
+    masterGain.gain.setValueAtTime(0.001, now);
+    masterGain.gain.linearRampToValueAtTime(0.24, now + 0.03);
+    masterGain.gain.setValueAtTime(0.24, now + duration - 0.22);
+    masterGain.gain.linearRampToValueAtTime(0.001, now + duration);
+
+    const osc1 = pmAudioCtx.createOscillator();
+    osc1.type = "sawtooth";
+    osc1.frequency.setValueAtTime(165, now);
+
+    const osc2 = pmAudioCtx.createOscillator();
+    osc2.type = "triangle";
+    osc2.frequency.setValueAtTime(247.5, now);
+
+    osc1.connect(filter);
+    osc2.connect(filter);
+    filter.connect(masterGain);
+    masterGain.connect(pmAudioCtx.destination);
+
+    osc1.start(now);
+    osc2.start(now);
+    osc1.stop(now + duration + 0.02);
+    osc2.stop(now + duration + 0.02);
+  } catch (e) {}
+}
+
 // ==========================================================================
 // WT Poomsae Official Score Calculation (Independent High/Low Drop)
 // ==========================================================================
@@ -291,7 +329,7 @@ function initLauncher() {
       e.preventDefault();
       initPmAudio();
       window.open(
-        "poomsae.html?v=20261212b#scoreboard",
+        "poomsae.html?v=20261212c#scoreboard",
         "TKD_Poomsae_Scoreboard",
         "width=1280,height=720,menubar=no,toolbar=no,location=no,status=no"
       );
@@ -402,9 +440,9 @@ function initControl() {
         pmState.restRunning = false;
         pmState.restRemaining = 0;
         pmState.restEndTime = null;
-        playRevealChime();
-        broadcastPoomsaeSound("reveal");
-        logControlEvent("🔔 兩品勢間休息時間結束 (0:00)，準備進入下一品勢！", "highlight");
+        playRestEndSound();
+        broadcastPoomsaeSound("restEnd");
+        logControlEvent("📢 兩品勢間休息時間結束 (0:00)，蜂鳴器已響起！", "highlight");
         renderControlDOM();
         broadcastPoomsaeState();
       } else if (Date.now() - lastRestSyncMs >= 1000) {
@@ -1560,6 +1598,7 @@ function initScoreboard() {
     } else if (msg.type === "PM_SOUND") {
       if (msg.sound === "reveal") playRevealChime();
       if (msg.sound === "overtime") playOvertimeAlert();
+      if (msg.sound === "restEnd") playRestEndSound();
     }
   };
 
