@@ -329,7 +329,7 @@ function initLauncher() {
       e.preventDefault();
       initPmAudio();
       window.open(
-        "poomsae.html?v=20261212c#scoreboard",
+        "poomsae.html?v=20261212d#scoreboard",
         "TKD_Poomsae_Scoreboard",
         "width=1280,height=720,menubar=no,toolbar=no,location=no,status=no"
       );
@@ -895,14 +895,47 @@ function importRoster(replaceMode) {
   const box = document.getElementById("roster-import-box");
   if (box) box.style.display = "none";
 
-  logControlEvent(`📋 已${replaceMode ? "載入" : "新增"} ${parsed.length} 位出賽選手（目前名單共 ${pmState.roster.length} 位）`, "success");
+  logControlEvent(`📋 已${replaceMode ? "載入" : "新增"} ${parsed.length} 位出賽選手（目前名單共 ${pmState.roster.length} 位，已同步顯示於 RANKING 榜單）`, "success");
 
-  if (replaceMode || pmState.currentRosterIndex < 0) {
-    selectRosterAthlete(0);
-  } else {
-    renderControlDOM();
-    broadcastPoomsaeState();
-  }
+  renderControlDOM();
+  broadcastPoomsaeState();
+}
+
+function buildCombinedRankingRows() {
+  const scored = (pmState.rankings || []).map((r, idx) => ({
+    scored: true,
+    rankLabel: `#${idx + 1}`,
+    rowClass: `top-${idx + 1}`,
+    id: r.id,
+    name: r.name,
+    team: r.team || "",
+    p1: r.p1,
+    p2: r.p2,
+    finalScore: r.finalScore
+  }));
+
+  const seenKeys = new Set(scored.map(r => `${r.name}\u0000${r.team}`));
+  const unscored = [];
+  (pmState.roster || []).forEach((item, idx) => {
+    const team = item.team || "";
+    const key = `${item.name}\u0000${team}`;
+    if (!seenKeys.has(key)) {
+      seenKeys.add(key);
+      unscored.push({
+        scored: false,
+        rankLabel: "--",
+        rowClass: "unscored-row",
+        rosterIndex: idx,
+        name: item.name,
+        team,
+        p1: null,
+        p2: null,
+        finalScore: null
+      });
+    }
+  });
+
+  return { scored, unscored, all: scored.concat(unscored) };
 }
 
 function selectRosterAthlete(idx) {
@@ -1453,12 +1486,15 @@ function renderControlDOM() {
     document.getElementById("ctrl-pk-red-score").textContent = rSum ? rSum.finalScore.toFixed(2) : "--";
     document.getElementById("ctrl-pk-red-sub").textContent = `P1: ${pmState.pk.red.p1 ? pmState.pk.red.p1.final.toFixed(2) : "--"} | P2: ${pmState.pk.red.p2 ? pmState.pk.red.p2.final.toFixed(2) : "--"}`;
   } else {
-    document.getElementById("ctrl-rank-count").textContent = pmState.rankings.length;
+    const combined = buildCombinedRankingRows();
+    document.getElementById("ctrl-rank-count").textContent = combined.unscored.length > 0
+      ? `${combined.scored.length}/${combined.all.length}`
+      : String(combined.scored.length);
     const listEl = document.getElementById("ctrl-ranking-list");
-    if (pmState.rankings.length === 0) {
+    if (combined.all.length === 0) {
       listEl.innerHTML = `<div style="text-align:center;color:#64748b;font-size:0.78rem;padding:18px 0;">尚無登錄成績</div>`;
     } else {
-      listEl.innerHTML = pmState.rankings.map((r, idx) => `
+      listEl.innerHTML = combined.all.map((r, idx) => r.scored ? `
         <div class="rank-item rank-${idx + 1}">
           <div class="rank-left">
             <span class="rank-num">${idx + 1}</span>
@@ -1470,6 +1506,19 @@ function renderControlDOM() {
           <div class="rank-right">
             <span class="rank-score">${r.finalScore.toFixed(2)}</span>
             <button class="btn-del-rank" title="刪除此筆紀錄" onclick="deleteRankingRow('${r.id}')">✕</button>
+          </div>
+        </div>
+      ` : `
+        <div class="rank-item" style="opacity:0.75;cursor:pointer;" title="點擊讓此選手上場" onclick="selectRosterAthlete(${r.rosterIndex})">
+          <div class="rank-left">
+            <span class="rank-num" style="color:#64748b;">--</span>
+            <div style="min-width:0;">
+              <div class="rank-name">${escapeHtml(r.name)}</div>
+              <div class="rank-meta">${escapeHtml(r.team || "個人")} · 待出賽</div>
+            </div>
+          </div>
+          <div class="rank-right">
+            <span class="rank-score" style="color:#64748b;">--</span>
           </div>
         </div>
       `).join("");
@@ -1812,17 +1861,18 @@ function renderScoreboardDOM() {
   if (pmState.showOverlay === "ranking") {
     document.getElementById("sb-overlay-division").textContent = pmState.division || "";
     const tbody = document.getElementById("sb-ranking-tbody");
-    if (!pmState.rankings || pmState.rankings.length === 0) {
+    const combined = buildCombinedRankingRows();
+    if (combined.all.length === 0) {
       tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:#64748b;padding:4vh;">NO SCORES RECORDED</td></tr>`;
     } else {
-      tbody.innerHTML = pmState.rankings.slice(0, 10).map((r, idx) => `
-        <tr class="top-${idx + 1}">
-          <td>#${idx + 1}</td>
+      tbody.innerHTML = combined.all.map(r => `
+        <tr class="${r.rowClass}">
+          <td class="col-rank">${r.rankLabel}</td>
           <td>${escapeHtml(r.name)}</td>
           <td style="color:#cbd5e1;">${escapeHtml(r.team || "-")}</td>
           <td class="col-num">${r.p1 ? r.p1.final.toFixed(2) : "--"}</td>
           <td class="col-num">${r.p2 ? r.p2.final.toFixed(2) : "--"}</td>
-          <td class="col-num col-final">${r.finalScore.toFixed(2)}</td>
+          <td class="col-num col-final">${r.scored ? r.finalScore.toFixed(2) : "--"}</td>
         </tr>
       `).join("");
     }

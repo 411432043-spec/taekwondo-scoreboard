@@ -1218,7 +1218,8 @@ input, select, button {
   backdrop-filter: blur(8px);
   z-index: 40;
   flex-direction: column;
-  padding: 3vh 4vw;
+  padding: 3vh 4vw 10vh;
+  overflow-y: auto;
 }
 
 .sb-overlay.show {
@@ -1265,6 +1266,16 @@ input, select, button {
 .sb-ranking-table tr.top-1 td { background: rgba(245, 158, 11, 0.14); }
 .sb-ranking-table tr.top-2 td { background: rgba(203, 213, 225, 0.08); }
 .sb-ranking-table tr.top-3 td { background: rgba(180, 83, 9, 0.1); }
+
+.sb-ranking-table tr.unscored-row td {
+  color: #cbd5e1;
+}
+
+.sb-ranking-table tr.unscored-row .col-rank,
+.sb-ranking-table tr.unscored-row .col-num,
+.sb-ranking-table tr.unscored-row .col-final {
+  color: #64748b;
+}
 
 .sb-ranking-table .col-num {
   font-family: var(--font-num);
