@@ -291,7 +291,7 @@ function initLauncher() {
       e.preventDefault();
       initPmAudio();
       window.open(
-        "poomsae.html?v=20261211m#scoreboard",
+        "poomsae.html?v=20261212a#scoreboard",
         "TKD_Poomsae_Scoreboard",
         "width=1280,height=720,menubar=no,toolbar=no,location=no,status=no"
       );
@@ -1853,14 +1853,34 @@ function renderScoreboardDOM() {
 
   const hudNext = document.getElementById("sb-hud-next");
   const hudP1Name = document.getElementById("sb-hud-p1-name");
+  const hudArrows = document.getElementById("sb-hud-arrows");
   const hudNextName = document.getElementById("sb-hud-next-name");
   if (hudNext && hudNextName) {
     const showP1ToP2 = !isRevealActive && Boolean(pmState.poomsae1Name) && Boolean(pmState.poomsae2Name);
     if (showP1ToP2) {
+      const p1AlreadyScored = Boolean(pmState.currentPoomsaeScores && pmState.currentPoomsaeScores[1] && !pmState.currentPoomsaeScores[2]);
+      const isNextP2 = Boolean(
+        pmState.restActive ||
+        pmState.poomsaeIndex === 2 ||
+        (pmState.showOverlay === "none" && p1AlreadyScored)
+      );
+      const isStandby = !pmState.timerRunning;
+
       hudNext.style.display = "inline-flex";
       if (hudP1Name) {
         hudP1Name.textContent = toEnglishPoomsaeName(pmState.poomsae1Name);
-        hudP1Name.classList.toggle("is-done", pmState.poomsaeIndex === 2 && pmState.showOverlay === "none");
+        if (isNextP2) {
+          hudP1Name.style.display = "none";
+          hudP1Name.classList.remove("sb-hud-blink-red", "sb-hud-active-red");
+        } else {
+          hudP1Name.style.display = "inline";
+          hudP1Name.classList.toggle("sb-hud-blink-red", isStandby);
+          hudP1Name.classList.toggle("sb-hud-active-red", !isStandby);
+        }
+      }
+      if (hudArrows) {
+        hudArrows.classList.toggle("sb-hud-blink-red", isNextP2 && isStandby);
+        hudArrows.classList.toggle("sb-hud-active-red", isNextP2 && !isStandby);
       }
       hudNextName.textContent = toEnglishPoomsaeName(pmState.poomsae2Name);
     } else {

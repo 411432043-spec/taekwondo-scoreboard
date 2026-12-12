@@ -1653,3 +1653,26 @@ input, select, button {
   letter-spacing: 1px;
   line-height: 1;
 }
+
+@keyframes hudRedBlink {
+  0%, 100% {
+    color: #ef4444;
+    text-shadow: 0 0 14px rgba(239, 68, 68, 0.9), 0 0 4px rgba(254, 202, 202, 0.6);
+    opacity: 1;
+  }
+  50% {
+    color: #fca5a5;
+    text-shadow: 0 0 4px rgba(239, 68, 68, 0.25);
+    opacity: 0.28;
+  }
+}
+
+.sb-hud-blink-red {
+  color: #ef4444 !important;
+  animation: hudRedBlink 0.9s ease-in-out infinite;
+}
+
+.sb-hud-active-red {
+  color: #ef4444 !important;
+  text-shadow: 0 0 10px rgba(239, 68, 68, 0.65);
+}

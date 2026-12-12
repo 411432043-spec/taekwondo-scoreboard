@@ -39,6 +39,7 @@ let state = {
   timerRunning: false,
   timerEndTime: null,
   tenSecWarned: false,
+  restFiveSecWarned: false,
   blueJudgeHistory: [],
   redJudgeHistory: [],
   timestamp: 0,
@@ -456,7 +457,7 @@ function initLauncher() {
     e.preventDefault();
     initAudio();
     // Open scoreboard in popup window
-    const popup = window.open(window.location.pathname + "?v=20261211k#scoreboard", "ScoreboardDisplay", "width=1200,height=800");
+    const popup = window.open(window.location.pathname + "?v=20261212a#scoreboard", "ScoreboardDisplay", "width=1200,height=800");
     if (!popup) {
       alert("Popup blocked! Please allow popups to open the dual window scoreboard, or use Split Screen Mode.");
     }
@@ -472,8 +473,8 @@ function initSplit() {
   const pane1 = document.getElementById("split-control-pane");
   const pane2 = document.getElementById("split-scoreboard-pane");
   
-  pane1.src = window.location.pathname + "?v=20261211k#control";
-  pane2.src = window.location.pathname + "?v=20261211k#scoreboard";
+  pane1.src = window.location.pathname + "?v=20261212a#control";
+  pane2.src = window.location.pathname + "?v=20261212a#scoreboard";
 }
 
 // ==========================================================================
@@ -2263,6 +2264,7 @@ function triggerEarlyTermination(winnerColor, code, scope = "round") {
       // Transition to rest
       state.isRest = true;
       state.currentTime = state.restDuration;
+      state.restFiveSecWarned = false;
     }
   }
 
@@ -2507,6 +2509,9 @@ function toggleTimer() {
     if (state.currentTime > 10) {
       state.tenSecWarned = false;
     }
+    if (state.currentTime > 5) {
+      state.restFiveSecWarned = false;
+    }
     state.timestamp = Date.now();
     
     startControlTimer();
@@ -2552,6 +2557,13 @@ function startControlTimer() {
         logEvent("Match 倒數最後 10 秒哨音提示 (10s Whistle Warning)");
       }
 
+      // 5-second warning whistle for Rest period
+      if (state.isRest && !state.restFiveSecWarned && remainingMs <= 5050 && remainingMs > 1000) {
+        state.restFiveSecWarned = true;
+        broadcastSound("whistle");
+        logEvent("Rest 休息倒數最後 5 秒哨音提示 (5s Rest Whistle Warning)");
+      }
+
       const timerElem = document.getElementById("ctrl-timer-time");
       if (timerElem) timerElem.textContent = formatTime(state.currentTime);
       
@@ -2577,6 +2589,7 @@ function handlePeriodEnd() {
     state.currentRound++;
     state.currentTime = state.roundDuration;
     state.tenSecWarned = false;
+    state.restFiveSecWarned = false;
     state.blueJudgeHistory = [];
     state.redJudgeHistory = [];
     
@@ -2603,6 +2616,7 @@ function handlePeriodEnd() {
   } else {
     // Round ended, transition to rest
     state.tenSecWarned = false;
+    state.restFiveSecWarned = false;
     logEvent(`Round ${state.currentRound} finished.`);
     
     // Decide winner automatically if bestOf3 mode
@@ -2702,6 +2716,9 @@ function adjustTimer(secs) {
   if (state.currentTime > 10) {
     state.tenSecWarned = false;
   }
+  if (state.currentTime > 5) {
+    state.restFiveSecWarned = false;
+  }
   state.timestamp = Date.now();
   logEvent(`Timer adjusted by ${secs}s. New time: ${formatTime(state.currentTime)}`);
   renderControlDOM();
@@ -2760,6 +2777,9 @@ function applySettings(e) {
   if (state.currentTime > 10) {
     state.tenSecWarned = false;
   }
+  if (state.currentTime > 5) {
+    state.restFiveSecWarned = false;
+  }
   state.timestamp = Date.now();
 
   logEvent("Settings applied and synced.");
@@ -2792,6 +2812,7 @@ function resetMatchFully() {
     state.isRest = false;
     state.matchOver = false;
     state.tenSecWarned = false;
+    state.restFiveSecWarned = false;
     state.blueJudgeHistory = [];
     state.redJudgeHistory = [];
     state.roundScores = [
@@ -2866,6 +2887,7 @@ function forceEndPeriod() {
   }
   state.timerEndTime = null;
   state.tenSecWarned = false;
+  state.restFiveSecWarned = false;
   state.timestamp = Date.now();
   
   if (state.isRest) {
